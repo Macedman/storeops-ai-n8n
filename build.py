@@ -67,7 +67,7 @@ X = lambda i: 220 * i + 340
 ROW = 380
 JSONRULE = " Reply with JSON only, no other text."
 # ---- Header
-note("# StoreOps AI: an AI back office for Kapé & Co.\n6 agents for a small Shopify coffee-gear store. Each one: **trigger → store data → AI → rules → audit log (Google Sheets) → Slack**.\n\n**Design rules**\n- The AI reads, classifies and writes drafts. **Code makes every decision** that involves money, numbers or customer promises.\n- Every AI reply is validated; if the AI is down, each agent falls back to a safe default and still logs.\n- Anything risky is posted as a draft that needs a human's approval.\n- Store data comes from the **Mock Store API** lane. Point the HTTP nodes at the Shopify Admin API to go live.", [0, -420], 1100, 340)
+note("# StoreOps AI: an AI back office for Kapé & Co.\n9 agents for a small Shopify coffee-gear store (6 operations + 3 growth: content, social, dropshipping). Each one: **trigger → store data → AI → rules → audit log (Google Sheets) → Slack**.\n\n**Design rules**\n- The AI reads, classifies and writes drafts. **Code makes every decision** that involves money, numbers or customer promises.\n- Every AI reply is validated; if the AI is down, each agent falls back to a safe default and still logs.\n- Anything risky is posted as a draft that needs a human's approval.\n- Store data comes from the **Mock Store API** lane. Point the HTTP nodes at the Shopify Admin API to go live.", [0, -420], 1150, 340)
 
 # ---- Lane 0: Mock store API
 y = 0
@@ -83,8 +83,9 @@ y = ROW
 note("## 1 · Support triage agent\nPOST `/webhook/storeops-ticket` `{name, email, order_number, message}`\nLooks up the order, classifies the ticket, drafts a reply from real order data. Refund/damage tickets are **handed to the Refund agent**.", [0, y - 150], 2050, 330, 5)
 t = webhook("Ticket in", "storeops-ticket", [X(0), y])
 g = get("Support: get order", "resource=order&number={{ encodeURIComponent($json.body.order_number ?? '') }}", [X(1), y])
+gp = get("Support: get products", "resource=products", [X(2), y + 160])
 ctx = code("Support: build context", "support-context.js", [X(2), y])
-ai = gemini("Support: AI read + draft", "You are the support agent for Kapé & Co., a small online store selling coffee gear in the Philippines. Read the customer message and the ORDER DATA." + JSONRULE + ' {"category": "where_is_my_order" | "refund_request" | "damaged_item" | "product_question" | "other", "urgency": 1-5, "sentiment": "positive" | "neutral" | "negative" | "angry", "summary": "one sentence", "reply_draft": "friendly reply, max 90 words, signed Kapé & Co. Support"}. Only state facts found in ORDER DATA. Never promise a refund, discount or date; say the team will review it.', [X(3), y], model=FLASH3)
+ai = gemini("Support: AI read + draft", "You are the support agent for Kapé & Co., a small online store selling coffee gear in the Philippines. Read the customer message and the ORDER DATA." + JSONRULE + ' {"category": "where_is_my_order" | "refund_request" | "damaged_item" | "product_question" | "other", "urgency": 1-5, "sentiment": "positive" | "neutral" | "negative" | "angry", "summary": "one sentence", "reply_draft": "friendly reply, max 90 words, signed Kapé & Co. Support"}. Only state facts found in ORDER DATA or PRODUCT CATALOG; for product questions, answer directly from the catalog. Never promise a refund, discount or date; say the team will review it.', [X(3), y], model=FLASH3)
 d = code("Support: decide", "support-decide.js", [X(4), y])
 lg = log("Support: log", d, [X(5), y]); sl = slack("Support: Slack", d, [X(6), y])
 iff = add("Refund needed?", "n8n-nodes-base.if", 2.4, {"conditions": {"options": {"caseSensitive": True, "leftValue": "", "typeValidation": "strict", "version": 4},
@@ -92,7 +93,7 @@ iff = add("Refund needed?", "n8n-nodes-base.if", 2.4, {"conditions": {"options":
 ho = add("Hand off to Refund agent", "n8n-nodes-base.httpRequest", 4.2, {"method": "POST", "url": "http://localhost:5678/webhook/storeops-refund",
     "sendBody": True, "specifyBody": "json",
     "jsonBody": f"={{{{ JSON.stringify({{ order_number: $('{d}').item.json.order_number, email: $('{d}').item.json.email, reason: $('{d}').item.json.message, source: 'support-triage' }}) }}}}", "options": {}}, [X(8), y - 90])
-chain(t, g, ctx, ai, d, lg, sl, iff); link(iff, ho, 0)
+chain(t, g, gp, ctx, ai, d, lg, sl, iff); link(iff, ho, 0)
 
 # ---- Lane 2: Refund handler
 y = 2 * ROW
@@ -145,6 +146,37 @@ k = code("Stock: find low items", "stock-check.js", [X(2), y], each=False)
 ai = gemini("Stock: AI draft supplier email", "You write short, polite purchase emails for Kapé & Co. to a supplier. Include every item and quantity exactly as given; do not change numbers." + JSONRULE + ' {"subject": "short subject", "email_body": "email text, max 120 words, signed Kapé & Co. Purchasing"}', [X(3), y])
 d = code("Stock: check draft", "stock-decide.js", [X(4), y])
 chain(g, k, ai, d, log("Stock: log", d, [X(5), y]), slack("Stock: Slack", d, [X(6), y]))
+
+# ---- Lane 7: Short-form content scripts
+y = 7 * ROW + 100
+note("## 7 · Content script agent\nPOST `/webhook/storeops-content` `{sku, platform: tiktok|reels|shorts, angle}`\nAI writes a short-form video script (hook, shots, voiceover, on-screen text, CTA, caption) from the product facts. Code checks **speaking time vs the platform limit**, hook length, banned claims and that **every price is the real price**.", [0, y - 150], 1600, 330, 6)
+t = webhook("Content request in", "storeops-content", [X(0), y])
+g = get("Content: get products", "resource=products", [X(1), y])
+ctx = code("Content: build prompt", "content-context.js", [X(2), y])
+ai = gemini("Content: AI write script", "You write short-form video scripts (TikTok, Instagram Reels, YouTube Shorts) for Kapé & Co., a Filipino coffee-gear store. Casual, warm, Taglish is fine. Use only the PRODUCT FACTS; no superlatives or health claims. Open with a hook that works in the first 3 seconds. Keep it under 45 seconds of speech." + JSONRULE + ' {"hook": "max 12 words", "scenes": [{"shot": "what the camera shows", "voiceover": "what is said", "on_screen_text": "max 6 words"}], "cta": "one line", "caption": "max 150 chars", "hashtags": ["3-6 tags without #"]}', [X(3), y])
+d = code("Content: check script", "content-decide.js", [X(4), y])
+chain(t, g, ctx, ai, d, log("Content: log", d, [X(5), y]), slack("Content: Slack", d, [X(6), y]))
+
+# ---- Lane 8: Multi-platform social posting
+y = 8 * ROW + 100
+note("## 8 · Social posting agent\nPOST `/webhook/storeops-social` `{message, sku?, platforms?, link?}`\nAI adapts one announcement for Facebook, Instagram, TikTok and X. Code enforces each platform's **character and hashtag limits**, handles links ('link in bio' where links don't work), checks claims and prices and **schedules each post** at that platform's best time. Posts wait for approval.", [0, y - 150], 1600, 330, 4)
+t = webhook("Social post in", "storeops-social", [X(0), y])
+g = get("Social: get products", "resource=products", [X(1), y])
+ctx = code("Social: build prompt", "social-context.js", [X(2), y])
+ai = gemini("Social: AI adapt per platform", "You write social media posts for Kapé & Co., a Filipino coffee-gear store. Adapt the ANNOUNCEMENT to each platform's style: Facebook friendly and informative, Instagram visual with emojis, TikTok short and playful, X punchy and under 230 characters. Use only the facts given; no superlatives or health claims. Put hashtags at the end of each post." + JSONRULE + ' {"posts": {"facebook": "text", "instagram": "text", "tiktok": "caption", "x": "text"}}', [X(3), y])
+d = code("Social: check + schedule", "social-decide.js", [X(4), y])
+chain(t, g, ctx, ai, d, log("Social: log", d, [X(5), y]), slack("Social: Slack", d, [X(6), y]))
+
+# ---- Lane 9: Dropshipping orders
+y = 9 * ROW + 100
+note("## 9 · Dropshipping order agent\nPOST `/webhook/storeops-dropship` `{order_number}` (in production: Shopify *order paid* webhook)\nAI only splits the customer's typed address into fields; code **rejects any field that isn't in what the customer typed**. Code routes each item to its supplier, checks **supplier stock and margin**, writes the purchase orders and the customer message. Clean orders are auto-approved; problems go to #storeops-urgent.", [0, y - 150], 1820, 330, 3)
+t = webhook("Dropship order in", "storeops-dropship", [X(0), y])
+g = get("Dropship: get order", "resource=order&number={{ encodeURIComponent($json.body.order_number ?? '') }}", [X(1), y])
+gp = get("Dropship: get products", "resource=products", [X(2), y])
+ctx = code("Dropship: build context", "dropship-context.js", [X(3), y])
+ai = gemini("Dropship: AI parse address", "You split a Philippine shipping address typed by a customer into fields. Copy values exactly as the customer wrote them. If a field is not in the text, leave it as an empty string; never guess or fill in a postal code, province or phone number." + JSONRULE + ' {"name": "", "street": "", "barangay": "", "city": "", "province": "", "postal_code": "", "phone": ""}', [X(4), y])
+d = code("Dropship: route + check", "dropship-decide.js", [X(5), y])
+chain(t, g, gp, ctx, ai, d, log("Dropship: log", d, [X(6), y]), slack("Dropship: Slack", d, [X(7), y]))
 
 wf = {"name": "StoreOps AI (Kapé & Co.)", "nodes": nodes, "connections": conns, "active": False,
       "settings": {"executionOrder": "v1", "timezone": "Asia/Manila"}, "pinData": {}, "tags": []}

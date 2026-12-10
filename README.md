@@ -1,6 +1,9 @@
 # StoreOps AI: an AI back office for a small online store (n8n + Gemini + Google Sheets + Slack)
 
-Six n8n agents that run the daily back-office work of **Kapé & Co.**, a demo Shopify store selling coffee gear in the Philippines: support tickets, refunds, payment disputes, product listings, a daily sales report and stock reorders.
+Nine n8n agents that run the daily work of **Kapé & Co.**, a demo Shopify store selling coffee gear in the Philippines:
+
+- **Operations:** support tickets, refunds, payment disputes, product listings, a daily sales report and stock reorders.
+- **Growth:** short-form video scripts, multi-platform social posts and dropshipping order fulfillment.
 
 Each agent follows the same pattern:
 
@@ -12,14 +15,17 @@ The main design rule: **the AI reads, classifies and drafts text. Code makes eve
 
 | # | Agent | Trigger | What the AI does | What code decides |
 |---|---|---|---|---|
-| 1 | **Support triage** | `POST /webhook/storeops-ticket` | Classifies the ticket, scores urgency and sentiment, drafts a reply from the real order data | Validates the AI output; angry customers and parcels stuck over 7 days are always urgent; refund and damage tickets are **handed to the Refund agent** |
+| 1 | **Support triage** | `POST /webhook/storeops-ticket` | Classifies the ticket, scores urgency and sentiment, drafts a reply from the real order data and the product catalog | Validates the AI output; angry customers and parcels stuck over 7 days are always urgent; refund and damage tickets are **handed to the Refund agent** |
 | 2 | **Refund** | `POST /webhook/storeops-refund` (or hand-off from Support) | Classifies the reason only (damaged, wrong item, not received, changed mind) | The whole refund policy: 30-day window, auto-approve damaged or wrong items up to $50, email must match the order, "not received" but courier says delivered = investigate. Customer replies are fixed templates |
 | 3 | **Dispute (chargeback)** | `POST /webhook/storeops-dispute` | Writes the rebuttal, using only the evidence it is given | Collects the evidence (tracking, delivery, signature, customer messages), **scores it out of 100** and recommends fight or accept |
 | 4 | **Product listing** | `POST /webhook/storeops-product` | Writes title, description, bullets, SEO text and tags from the product facts | Checks lengths and **banned claims** ("best", "cure", "guaranteed"…), marks the draft ready or needing fixes |
 | 5 | **Daily report** | Every day 8:00 Manila, or `POST /webhook/storeops-report` | Explains the numbers in 2–3 plain-English bullets | **Calculates every KPI** (revenue, orders, AOV, ad spend, ROAS, top product, change vs the day before). ROAS below 2.0 goes to the urgent channel |
 | 6 | **Stock & reorder** | Every day 9:00 Manila, or `POST /webhook/storeops-stock` | Drafts one purchase email per supplier | Days of stock left vs supplier lead time + 7 days, and the **reorder quantity** (45 days of cover). Rejects the AI's email if it changed or dropped a quantity |
+| 7 | **Content scripts** | `POST /webhook/storeops-content` | Writes a TikTok / Reels / Shorts script: hook, shots, voiceover, on-screen text, CTA, caption, hashtags | Speaking time vs the platform limit (about 2.5 words per second), hook length, on-screen text length, banned claims, and that **every price in the script is the real price** |
+| 8 | **Social posting** | `POST /webhook/storeops-social` | Adapts one announcement for Facebook, Instagram, TikTok and X | Each platform's **character and hashtag limits** (X counts links as 23 characters), links (removed and replaced with "link in bio" on Instagram and TikTok), claims, prices, and **the posting time** for each platform. Posts wait for approval |
+| 9 | **Dropshipping orders** | `POST /webhook/storeops-dropship` (in production: Shopify *order paid*) | Splits the customer's typed address into fields | **Rejects any address field that isn't in what the customer typed**, routes each item to its supplier or the warehouse, checks **supplier stock and margin**, writes the purchase orders and the customer message. Clean orders are auto-approved |
 
-A seventh lane, **Mock Store API** (`GET /webhook/storeops-store`), serves Shopify-style demo data (products, orders, tracking, ad spend) so the whole system runs without a real store. Every agent reads the store through it, so going live means pointing those HTTP Request nodes at the Shopify Admin API.
+A seventh lane, **Mock Store API** (`GET /webhook/storeops-store`), serves Shopify-style demo data (products, orders, tracking, ad spend) so the whole system runs without a real store. Every agent reads the store through it (orders, products with specs, dropship suppliers), so going live means pointing those HTTP Request nodes at the Shopify Admin API.
 
 ## How it works
 
@@ -32,6 +38,9 @@ flowchart LR
       W4[Product webhook]
       S1[Daily 8:00 schedule]
       S2[Daily 9:00 schedule]
+      W5[Content webhook]
+      W6[Social webhook]
+      W7[Order paid webhook]
     end
     API[(Mock Store API<br/>orders · products · ads)]
     W1 --> A1[Support triage]
@@ -41,8 +50,11 @@ flowchart LR
     W4 --> A4[Listing]
     S1 --> A5[Daily report]
     S2 --> A6[Stock & reorder]
-    A1 & A2 & A3 & A5 & A6 -.reads.-> API
-    A1 & A2 & A3 & A4 & A5 & A6 --> LOG[Google Sheets<br/>Activity log]
+    W5 --> A7[Content scripts]
+    W6 --> A8[Social posting]
+    W7 --> A9[Dropshipping]
+    A1 & A2 & A3 & A5 & A6 & A7 & A8 & A9 -.reads.-> API
+    A1 & A2 & A3 & A4 & A5 & A6 & A7 & A8 & A9 --> LOG[Google Sheets<br/>Activity log]
     LOG --> SL{Slack}
     SL --> C1["#storeops"]
     SL --> C2["#storeops-urgent"]
@@ -62,13 +74,13 @@ Inside every agent:
 
 ## Results
 
-All 10 test events in [`test-agents.ps1`](test-agents.ps1) ran successfully against the live workflow with real Gemini calls, including the Support → Refund hand-off. The decisions below come from the rules in code, so they are the same on every run; the AI's wording, summaries and drafts vary.
+All 15 test events in [`test-agents.ps1`](test-agents.ps1) ran successfully against the live workflow with real Gemini calls, including the Support → Refund hand-off. The decisions below come from the rules in code, so they are the same on every run; the AI's wording, summaries and drafts vary.
 
 | Agent | Test event | Decision | Channel |
 |---|---|---|---|
 | Support | James: kettle ordered 9 days ago, tracking stuck | where is my order, **urgent** (rule: parcel stuck in transit over 7 days) | #storeops-urgent |
 | Support → Refund | Maria: pour-over dripper arrived cracked | damaged item → handed to Refund → **auto-approved** refund ($34, under the $50 limit) | #storeops |
-| Support | Paolo: does the grinder work for espresso? | product question, reply drafted for approval | #storeops |
+| Support | Paolo: does the grinder work for espresso? | product question; the reply answers from the catalog ("not fine or consistent enough for espresso machines") | #storeops |
 | Refund | Ana: grinder handle broke, delivered 45 days ago | **deny** (outside the 30-day window), reply offers repair or replacement | #storeops |
 | Refund | Lisa: "never received", courier says delivered | **investigate** (possible dispute risk) | #storeops |
 | Refund | Request with an email that doesn't match the order | **escalate** to a person | #storeops-urgent |
@@ -77,8 +89,17 @@ All 10 test events in [`test-agents.ps1`](test-agents.ps1) ran successfully agai
 | Report | Run now | revenue, orders, AOV, ROAS vs previous day, with AI commentary | #storeops (urgent if ROAS < 2.0) |
 | Stock | Run now | low-stock items grouped by supplier, reorder quantities calculated, one email draft per supplier | #storeops-urgent if an item sells out before restock |
 
+| Content | TikTok script for the Portable Espresso Maker | 3-scene script, ~24 s, passed every check. In an offline test, a script that said "$49" for a $59 product was flagged | #storeops |
+| Social | Launch announcement for the Portable Espresso Maker | 4 posts, all within limits (X: 226/280), "link in bio" on Instagram and TikTok, each scheduled for that platform's time | #storeops |
+| Dropship | Order 1006: espresso maker (dropship) + beans (warehouse) | **auto-approved**: PO to BrewDirect, beans ship from the warehouse, 37% margin, customer told 5-8 days | #storeops |
+| Dropship | Order 1007: 2 mug sets, supplier has 0 | **hold**, customer told about the delay | #storeops-urgent |
+| Dropship | Order 1008: "near the sari-sari store, purok 3 bacolod" | **hold**: no postal code, province or phone, so the customer is asked for the full address. Also flags that the $15 price is below the $16 cost. In an offline test with a looser prompt, the AI made up a postal code and a province and code rejected both | #storeops-urgent |
+
+**Fixed after the first live run:** the Support agent used to hedge on product questions (*"it depends on the specific model you are looking at"*) because it only saw order data. It now also gets the product catalog with specs, and answers directly.
+
 ## Design decisions
 
+- **The AI is never trusted with facts it wasn't given.** In the dropshipping agent, every address field the AI returns is checked against what the customer actually typed. A guessed postal code or province is rejected rather than sent to a supplier.
 - **The AI never decides money.** Refund approval, dispute strength, KPIs and reorder quantities are all calculated in code. The AI only classifies and writes, so a wrong AI answer can't refund the wrong order or reorder 10,000 units.
 - **Answers come from store data, not the model.** Support replies are drafted from the order record, and dispute rebuttals are written only from the evidence list the code collected.
 - **The AI's output is checked before anyone sees it.** Unknown categories fall back to safe defaults, listings are checked for length and banned claims, and a supplier email that changed a quantity is replaced with a template.
@@ -112,21 +133,21 @@ All 10 test events in [`test-agents.ps1`](test-agents.ps1) ran successfully agai
    powershell -ExecutionPolicy Bypass -File .\test-agents.ps1 refund   # one agent
    ```
 
-   Options: `ticket`, `refund`, `dispute`, `product`, `report`, `stock`.
+   Options: `ticket`, `refund`, `dispute`, `product`, `report`, `stock`, `content`, `social`, `dropship`.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `storeops-ai.json` | The n8n workflow export (57 nodes). It contains no API keys or tokens, only credential names. |
+| `storeops-ai.json` | The n8n workflow export (83 nodes). It contains no API keys or tokens, only credential names. |
 | `build.py` | Generates `storeops-ai.json`: nodes, prompts, model choice per step and the sticky notes on the canvas. |
 | `code/` | Every Code node as a separate, commented JavaScript file: the mock store API, the context builders and the rule engines. |
-| `test-agents.ps1` | Sends the 10 test events to the agents. |
+| `test-agents.ps1` | Sends the 15 test events to the agents. |
 | `loom-script.md` | Plan for recording the demo video. |
 
 ## Possible next steps
 
-- **Phase 2 (in progress):** content and short-form video script agent, multi-platform social posting agent, and a dropshipping order agent.
+- Connect the social agent to the Meta Graph API, TikTok and X APIs after approval, and the dropship agent to the supplier's order API.
 - Slack buttons to approve or reject a draft, so approval sends the email or issues the refund.
 - Swap the mock store for the Shopify Admin API and a real payment processor's dispute API.
 - An Error Trigger workflow that alerts Slack when any run fails.

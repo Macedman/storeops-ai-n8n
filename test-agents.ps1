@@ -1,6 +1,6 @@
 # Fire demo events at every StoreOps AI agent.
 # Usage:  .\test-agents.ps1            (all agents)
-#         .\test-agents.ps1 refund     (one agent: ticket, refund, dispute, product, report, stock)
+#         .\test-agents.ps1 refund     (one agent: ticket, refund, dispute, product, report, stock, content, social, dropship)
 param([string]$Only = "")
 $base = "http://localhost:5678/webhook"
 
@@ -30,4 +30,15 @@ if ($Only -in "", "product") {
 }
 if ($Only -in "", "report") { Send "storeops-report" @{} }
 if ($Only -in "", "stock")  { Send "storeops-stock" @{} }
+if ($Only -in "", "content") {
+  Send "storeops-content" @{ sku = "KC-DS-10"; platform = "tiktok"; angle = "making real espresso at the beach with no plug" }
+}
+if ($Only -in "", "social") {
+  Send "storeops-social" @{ sku = "KC-DS-10"; message = "New in store: the Portable Espresso Maker. Real espresso anywhere, no batteries, `$59." }
+}
+if ($Only -in "", "dropship") {
+  Send "storeops-dropship" @{ order_number = "1006" }   # clean order: auto-approved PO
+  Send "storeops-dropship" @{ order_number = "1007" }   # supplier out of stock: hold
+  Send "storeops-dropship" @{ order_number = "1008" }   # incomplete address + below-cost price
+}
 Write-Host "Done. Check Slack (#storeops, #storeops-urgent) and the Activity Log sheet." -ForegroundColor Yellow

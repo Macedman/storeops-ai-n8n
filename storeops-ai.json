@@ -3,11 +3,11 @@
   "nodes": [
     {
       "parameters": {
-        "content": "# StoreOps AI: an AI back office for Kapé & Co.\n6 agents for a small Shopify coffee-gear store. Each one: **trigger → store data → AI → rules → audit log (Google Sheets) → Slack**.\n\n**Design rules**\n- The AI reads, classifies and writes drafts. **Code makes every decision** that involves money, numbers or customer promises.\n- Every AI reply is validated; if the AI is down, each agent falls back to a safe default and still logs.\n- Anything risky is posted as a draft that needs a human's approval.\n- Store data comes from the **Mock Store API** lane. Point the HTTP nodes at the Shopify Admin API to go live.",
+        "content": "# StoreOps AI: an AI back office for Kapé & Co.\n9 agents for a small Shopify coffee-gear store (6 operations + 3 growth: content, social, dropshipping). Each one: **trigger → store data → AI → rules → audit log (Google Sheets) → Slack**.\n\n**Design rules**\n- The AI reads, classifies and writes drafts. **Code makes every decision** that involves money, numbers or customer promises.\n- Every AI reply is validated; if the AI is down, each agent falls back to a safe default and still logs.\n- Anything risky is posted as a draft that needs a human's approval.\n- Store data comes from the **Mock Store API** lane. Point the HTTP nodes at the Shopify Admin API to go live.",
         "height": 340,
-        "width": 1100
+        "width": 1150
       },
-      "id": "d595f9a5-aff5-400c-8e0e-3f05b1ac3281",
+      "id": "8a1af637-5e4c-4862-8064-f19d05f81a6f",
       "name": "Note 0",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -23,7 +23,7 @@
         "width": 900,
         "color": 7
       },
-      "id": "5c7ed770-dc15-4ebd-9e62-4b5174389bec",
+      "id": "a4155efd-4797-4e03-9ebf-ff1381aa2ac3",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -39,7 +39,7 @@
         "options": {},
         "responseMode": "responseNode"
       },
-      "id": "5d46e05e-075c-473a-9195-7ada238ae2a0",
+      "id": "c9fc5b99-efa8-4d03-a13a-21630c798383",
       "name": "Store API (GET)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -47,13 +47,13 @@
         340,
         0
       ],
-      "webhookId": "d333d47d-6df2-4390-95b9-cb010ccc975a"
+      "webhookId": "a92ed06a-513b-41da-adbd-986f45e572c1"
     },
     {
       "parameters": {
-        "jsCode": "// Mock Shopify-style store API for \"Kapé & Co.\" (demo data, regenerated on every call).\n// Every agent reads the store through this one endpoint, so going live means\n// pointing the HTTP nodes at the Shopify Admin API instead.\nconst q = $input.first().json.query ?? {};\nconst DAY = 86400000;\nconst now = Date.now();\nconst today = Math.floor(now / DAY);\nconst ago = (ms) => new Date(now - ms).toISOString();\n\n// Seeded random numbers: the same day always produces the same orders.\nfunction rng(seed) {\n  let a = seed >>> 0;\n  return () => {\n    a = (a + 0x6d2b79f5) >>> 0;\n    let t = a;\n    t = Math.imul(t ^ (t >>> 15), t | 1);\n    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);\n    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;\n  };\n}\n\nconst products = [\n  { sku: 'KC-PO-01', name: 'Pour-Over Dripper (Ceramic)', price: 28, stock: 6, supplier: 'Laguna Ceramics', supplier_email: 'orders@laguna-ceramics.example', lead_time_days: 14 },\n  { sku: 'KC-KT-02', name: 'Gooseneck Kettle 1L', price: 49, stock: 40, supplier: 'Metro Steelworks', supplier_email: 'sales@metrosteel.example', lead_time_days: 21 },\n  { sku: 'KC-GR-03', name: 'Hand Burr Grinder', price: 65, stock: 4, supplier: 'Metro Steelworks', supplier_email: 'sales@metrosteel.example', lead_time_days: 21 },\n  { sku: 'KC-BN-04', name: 'Benguet Arabica Beans 500g', price: 22, stock: 120, supplier: 'Cordillera Growers Co-op', supplier_email: 'coop@cordillera-growers.example', lead_time_days: 10 },\n  { sku: 'KC-BN-05', name: 'Batangas Barako Beans 500g', price: 19, stock: 15, supplier: 'Cordillera Growers Co-op', supplier_email: 'coop@cordillera-growers.example', lead_time_days: 10 },\n  { sku: 'KC-FP-06', name: 'French Press 600ml', price: 32, stock: 55, supplier: 'Cebu Glassworks', supplier_email: 'hello@cebuglass.example', lead_time_days: 18 },\n  { sku: 'KC-SC-07', name: 'Digital Coffee Scale', price: 26, stock: 9, supplier: 'Metro Steelworks', supplier_email: 'sales@metrosteel.example', lead_time_days: 21 },\n  { sku: 'KC-FL-08', name: 'Paper Filters (100 pack)', price: 6, stock: 300, supplier: 'Laguna Ceramics', supplier_email: 'orders@laguna-ceramics.example', lead_time_days: 14 },\n];\nconst bySku = Object.fromEntries(products.map((p) => [p.sku, p]));\nconst line = (sku, qty = 1) => ({ sku, name: bySku[sku].name, qty, price: bySku[sku].price });\nconst total = (items) => items.reduce((s, i) => s + i.qty * i.price, 0);\n\nconst customers = ['Paolo Garcia', 'Bea Mendoza', 'Carlo Villanueva', 'Nina Bautista', 'Rico Domingo', 'Joy Ramos', 'Ella Navarro', 'Migs Torres', 'Sam Aquino', 'Kat Flores'];\nconst weights = ['KC-BN-04', 'KC-BN-04', 'KC-BN-05', 'KC-BN-05', 'KC-BN-05', 'KC-FL-08', 'KC-FL-08', 'KC-PO-01', 'KC-PO-01', 'KC-GR-03', 'KC-KT-02', 'KC-FP-06', 'KC-SC-07', 'KC-SC-07'];\n\n// Generated orders for the last 30 days\nconst orders = [];\nlet num = 2001;\nfor (let d = 30; d >= 1; d--) {\n  const r = rng(today - d);\n  const count = 3 + Math.floor(r() * 5);\n  for (let k = 0; k < count; k++) {\n    const items = [];\n    const lines = 1 + Math.floor(r() * 3);\n    for (let l = 0; l < lines; l++) {\n      const sku = weights[Math.floor(r() * weights.length)];\n      const found = items.find((i) => i.sku === sku);\n      if (found) found.qty += 1; else items.push(line(sku));\n    }\n    const createdMs = (d - 1) * DAY + Math.floor(1 + r() * 22) * 3600000;\n    const name = customers[Math.floor(r() * customers.length)];\n    const delivered = d >= 5;\n    orders.push({\n      number: String(num++),\n      customer: { name, email: name.toLowerCase().replace(/\\s+/g, '.') + '@example.com' },\n      created_at: ago(createdMs),\n      items,\n      total: total(items),\n      status: delivered ? 'delivered' : 'in_transit',\n      delivered_at: delivered ? ago(createdMs - 3 * DAY) : null,\n      tracking: { carrier: 'LBC Express', number: 'LBC' + (900000 + num), events: [] },\n      signature: null,\n      messages: [],\n    });\n  }\n}\n\n// Hand-written demo orders, one per scenario the agents should handle\nconst demo = [\n  { number: '1001', customer: { name: 'Maria Santos', email: 'maria.santos@example.com' }, age: 5, deliveredAgo: 2,\n    items: [line('KC-PO-01'), line('KC-FL-08')], signature: null, messages: [] },\n  { number: '1002', customer: { name: 'James Reyes', email: 'james.reyes@example.com' }, age: 9, deliveredAgo: null,\n    items: [line('KC-KT-02')], signature: null, messages: [],\n    events: [[9, 'Order picked up by courier, Manila hub'], [8, 'In transit to Cebu sorting facility'], [6, 'Held at sorting facility: address check']] },\n  { number: '1003', customer: { name: 'Ana Cruz', email: 'ana.cruz@example.com' }, age: 48, deliveredAgo: 45,\n    items: [line('KC-GR-03'), line('KC-BN-04')], signature: null, messages: [] },\n  { number: '1004', customer: { name: 'Mark Lee', email: 'mark.lee@example.com' }, age: 15, deliveredAgo: 12,\n    items: [line('KC-KT-02'), line('KC-SC-07')], signature: 'M. Lee',\n    messages: [[11, 'customer', 'Got the kettle yesterday, looks great! Quick question: is the scale battery included?'], [11, 'store', 'Hi Mark, yes, 2 AAA batteries are in the box. Enjoy!']] },\n  { number: '1005', customer: { name: 'Lisa Tan', email: 'lisa.tan@example.com' }, age: 8, deliveredAgo: 5,\n    items: [line('KC-FP-06')], signature: null, messages: [] },\n].map((o) => {\n  const created = o.age * DAY;\n  const events = o.events\n    ? o.events.map(([d, text]) => ({ at: ago(d * DAY), text }))\n    : [{ at: ago(created - 1 * DAY), text: 'Order picked up by courier, Manila hub' }, { at: ago(o.deliveredAgo * DAY), text: o.signature ? `Delivered, signed by ${o.signature}` : 'Delivered, left at front door' }];\n  return {\n    number: o.number,\n    customer: o.customer,\n    created_at: ago(created),\n    items: o.items,\n    total: total(o.items),\n    status: o.deliveredAgo === null ? 'in_transit' : 'delivered',\n    delivered_at: o.deliveredAgo === null ? null : ago(o.deliveredAgo * DAY),\n    tracking: { carrier: 'LBC Express', number: 'LBC77' + o.number, events },\n    signature: o.signature,\n    messages: o.messages.map(([d, from, text]) => ({ at: ago(d * DAY), from, text })),\n  };\n});\nconst allOrders = [...demo, ...orders];\n\n// Ad spend per day (index 1 = last 24 hours)\nconst ads = [];\nfor (let d = 1; d <= 30; d++) {\n  const r = rng((today - d) * 7);\n  ads.push({ days_ago: d, meta: Math.round(25 + r() * 30), google: Math.round(10 + r() * 20) });\n}\n\nlet data = null;\nconst resource = String(q.resource || '');\nif (resource === 'products') data = products;\nelse if (resource === 'order') {\n  const n = String(q.number || '').replace(/[^0-9]/g, '');\n  data = allOrders.find((o) => o.number === n) ?? null;\n} else if (resource === 'orders') {\n  const days = Number(q.days) || 30;\n  data = allOrders.filter((o) => now - Date.parse(o.created_at) <= days * DAY);\n} else if (resource === 'ads') {\n  const days = Number(q.days) || 30;\n  data = ads.filter((a) => a.days_ago <= days);\n} else if (resource === 'inventory') {\n  data = products.map((p) => {\n    const sold = orders\n      .filter((o) => now - Date.parse(o.created_at) <= 14 * DAY)\n      .reduce((s, o) => s + o.items.filter((i) => i.sku === p.sku).reduce((a, i) => a + i.qty, 0), 0);\n    return { ...p, sold_14d: sold, avg_daily: Math.round((sold / 14) * 100) / 100 };\n  });\n}\n\nreturn [{ json: { ok: data !== null, resource, data } }];\n"
+        "jsCode": "// Mock Shopify-style store API for \"Kapé & Co.\" (demo data, regenerated on every call).\n// Every agent reads the store through this one endpoint, so going live means\n// pointing the HTTP nodes at the Shopify Admin API instead.\nconst q = $input.first().json.query ?? {};\nconst DAY = 86400000;\nconst now = Date.now();\nconst today = Math.floor(now / DAY);\nconst ago = (ms) => new Date(now - ms).toISOString();\n\n// Seeded random numbers: the same day always produces the same orders.\nfunction rng(seed) {\n  let a = seed >>> 0;\n  return () => {\n    a = (a + 0x6d2b79f5) >>> 0;\n    let t = a;\n    t = Math.imul(t ^ (t >>> 15), t | 1);\n    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);\n    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;\n  };\n}\n\nconst products = [\n  { sku: 'KC-PO-01', name: 'Pour-Over Dripper (Ceramic)', price: 28, stock: 6, supplier: 'Laguna Ceramics', supplier_email: 'orders@laguna-ceramics.example', lead_time_days: 14 },\n  { sku: 'KC-KT-02', name: 'Gooseneck Kettle 1L', price: 49, stock: 40, supplier: 'Metro Steelworks', supplier_email: 'sales@metrosteel.example', lead_time_days: 21 },\n  { sku: 'KC-GR-03', name: 'Hand Burr Grinder', price: 65, stock: 4, supplier: 'Metro Steelworks', supplier_email: 'sales@metrosteel.example', lead_time_days: 21 },\n  { sku: 'KC-BN-04', name: 'Benguet Arabica Beans 500g', price: 22, stock: 120, supplier: 'Cordillera Growers Co-op', supplier_email: 'coop@cordillera-growers.example', lead_time_days: 10 },\n  { sku: 'KC-BN-05', name: 'Batangas Barako Beans 500g', price: 19, stock: 15, supplier: 'Cordillera Growers Co-op', supplier_email: 'coop@cordillera-growers.example', lead_time_days: 10 },\n  { sku: 'KC-FP-06', name: 'French Press 600ml', price: 32, stock: 55, supplier: 'Cebu Glassworks', supplier_email: 'hello@cebuglass.example', lead_time_days: 18 },\n  { sku: 'KC-SC-07', name: 'Digital Coffee Scale', price: 26, stock: 9, supplier: 'Metro Steelworks', supplier_email: 'sales@metrosteel.example', lead_time_days: 21 },\n  { sku: 'KC-FL-08', name: 'Paper Filters (100 pack)', price: 6, stock: 300, supplier: 'Laguna Ceramics', supplier_email: 'orders@laguna-ceramics.example', lead_time_days: 14 },\n  // Dropshipped items: never stocked by the store. The supplier ships straight to the customer.\n  { sku: 'KC-DS-10', name: 'Portable Espresso Maker', price: 59, dropship: true, supplier: 'BrewDirect Fulfillment', supplier_email: 'orders@brewdirect.example', supplier_cost: 31, ship_cost: 6, supplier_stock: 140, ship_days: '5-8' },\n  { sku: 'KC-DS-11', name: 'Double-Wall Glass Mug Set (2)', price: 24, dropship: true, supplier: 'BrewDirect Fulfillment', supplier_email: 'orders@brewdirect.example', supplier_cost: 13, ship_cost: 5, supplier_stock: 0, ship_days: '5-8' },\n  { sku: 'KC-DS-12', name: 'Electric Milk Frother', price: 15, dropship: true, supplier: 'Shenzhen HomeBrew Supply', supplier_email: 'sales@homebrew-supply.example', supplier_cost: 9, ship_cost: 7, supplier_stock: 600, ship_days: '10-15' },\n];\n// Product facts the support and content agents may quote. Nothing outside these may be claimed.\nconst SPECS = {\n  'KC-PO-01': 'Ceramic cone dripper, 1-4 cups, uses size 02 paper filters (KC-FL-08). Dishwasher safe.',\n  'KC-KT-02': 'Stainless steel, 1 litre, gooseneck spout for a slow, even pour. Stovetop and induction compatible. Not electric.',\n  'KC-GR-03': 'Hand grinder with stainless steel conical burrs and 18 click settings. Good for pour-over, French press, AeroPress and moka pot. Not fine or consistent enough for espresso machines. Holds about 30 g of beans.',\n  'KC-BN-04': 'Single-origin Arabica from Benguet. Medium roast, roasted every week, notes of citrus and brown sugar. Whole bean, 500 g.',\n  'KC-BN-05': 'Liberica (Barako) from Batangas. Dark roast, bold and smoky. Whole bean, 500 g.',\n  'KC-FP-06': 'Borosilicate glass carafe with stainless frame, 600 ml (about 3 cups). Spare glass available.',\n  'KC-SC-07': 'Measures 0.1 g to 3 kg with a built-in brew timer. Runs on 2 AAA batteries (included).',\n  'KC-FL-08': 'White paper filters, size 02, pack of 100. Fit the KC-PO-01 dripper.',\n  'KC-DS-10': 'Hand-pumped portable espresso maker, up to 18 bar, uses ground coffee, 80 ml water tank. No batteries or power needed. Ships from our fulfillment partner in 5-8 days.',\n  'KC-DS-11': 'Two 350 ml double-wall borosilicate glass mugs. Keep drinks hot while the outside stays cool. Ships from our fulfillment partner in 5-8 days.',\n  'KC-DS-12': 'Handheld battery milk frother (2 AA, not included). Froths milk in about 20 seconds. Ships from our fulfillment partner in 10-15 days.',\n};\nproducts.forEach((p) => { p.specs = SPECS[p.sku]; });\nconst bySku = Object.fromEntries(products.map((p) => [p.sku, p]));\nconst line = (sku, qty = 1) => ({ sku, name: bySku[sku].name, qty, price: bySku[sku].price });\nconst total = (items) => items.reduce((s, i) => s + i.qty * i.price, 0);\n\nconst customers = ['Paolo Garcia', 'Bea Mendoza', 'Carlo Villanueva', 'Nina Bautista', 'Rico Domingo', 'Joy Ramos', 'Ella Navarro', 'Migs Torres', 'Sam Aquino', 'Kat Flores'];\nconst weights = ['KC-BN-04', 'KC-BN-04', 'KC-BN-05', 'KC-BN-05', 'KC-BN-05', 'KC-FL-08', 'KC-FL-08', 'KC-PO-01', 'KC-PO-01', 'KC-GR-03', 'KC-KT-02', 'KC-FP-06', 'KC-SC-07', 'KC-SC-07'];\n\n// Generated orders for the last 30 days\nconst orders = [];\nlet num = 2001;\nfor (let d = 30; d >= 1; d--) {\n  const r = rng(today - d);\n  const count = 3 + Math.floor(r() * 5);\n  for (let k = 0; k < count; k++) {\n    const items = [];\n    const lines = 1 + Math.floor(r() * 3);\n    for (let l = 0; l < lines; l++) {\n      const sku = weights[Math.floor(r() * weights.length)];\n      const found = items.find((i) => i.sku === sku);\n      if (found) found.qty += 1; else items.push(line(sku));\n    }\n    const createdMs = (d - 1) * DAY + Math.floor(1 + r() * 22) * 3600000;\n    const name = customers[Math.floor(r() * customers.length)];\n    const delivered = d >= 5;\n    orders.push({\n      number: String(num++),\n      customer: { name, email: name.toLowerCase().replace(/\\s+/g, '.') + '@example.com' },\n      created_at: ago(createdMs),\n      items,\n      total: total(items),\n      status: delivered ? 'delivered' : 'in_transit',\n      delivered_at: delivered ? ago(createdMs - 3 * DAY) : null,\n      tracking: { carrier: 'LBC Express', number: 'LBC' + (900000 + num), events: [] },\n      signature: null,\n      messages: [],\n    });\n  }\n}\n\n// Hand-written demo orders, one per scenario the agents should handle\nconst demo = [\n  { number: '1001', customer: { name: 'Maria Santos', email: 'maria.santos@example.com' }, age: 5, deliveredAgo: 2,\n    items: [line('KC-PO-01'), line('KC-FL-08')], signature: null, messages: [] },\n  { number: '1002', customer: { name: 'James Reyes', email: 'james.reyes@example.com' }, age: 9, deliveredAgo: null,\n    items: [line('KC-KT-02')], signature: null, messages: [],\n    events: [[9, 'Order picked up by courier, Manila hub'], [8, 'In transit to Cebu sorting facility'], [6, 'Held at sorting facility: address check']] },\n  { number: '1003', customer: { name: 'Ana Cruz', email: 'ana.cruz@example.com' }, age: 48, deliveredAgo: 45,\n    items: [line('KC-GR-03'), line('KC-BN-04')], signature: null, messages: [] },\n  { number: '1004', customer: { name: 'Mark Lee', email: 'mark.lee@example.com' }, age: 15, deliveredAgo: 12,\n    items: [line('KC-KT-02'), line('KC-SC-07')], signature: 'M. Lee',\n    messages: [[11, 'customer', 'Got the kettle yesterday, looks great! Quick question: is the scale battery included?'], [11, 'store', 'Hi Mark, yes, 2 AAA batteries are in the box. Enjoy!']] },\n  { number: '1005', customer: { name: 'Lisa Tan', email: 'lisa.tan@example.com' }, age: 8, deliveredAgo: 5,\n    items: [line('KC-FP-06')], signature: null, messages: [] },\n  // New paid orders for the dropshipping agent. Addresses are typed by the customer, so they're messy.\n  { number: '1006', customer: { name: 'Carlo Villanueva', email: 'carlo.villanueva@example.com' }, age: 0.05, deliveredAgo: null, status: 'paid',\n    items: [line('KC-DS-10'), line('KC-BN-04')], signature: null, messages: [], events: [],\n    address: 'Carlo Villanueva, 12 Mabini St., Brgy. San Antonio, Pasig City, Metro Manila 1600 / 0917 555 0142' },\n  { number: '1007', customer: { name: 'Bea Mendoza', email: 'bea.mendoza@example.com' }, age: 0.1, deliveredAgo: null, status: 'paid',\n    items: [line('KC-DS-11', 2)], signature: null, messages: [], events: [],\n    address: 'Bea Mendoza - Unit 5B Tower 2, Avida Towers, Lahug, Cebu City, Cebu, 6000, +63 918 222 7788' },\n  { number: '1008', customer: { name: 'Rico Domingo', email: 'rico.domingo@example.com' }, age: 0.2, deliveredAgo: null, status: 'paid',\n    items: [line('KC-DS-12')], signature: null, messages: [], events: [],\n    address: 'rico domingo near the sari-sari store, purok 3 bacolod' },\n].map((o) => {\n  const created = o.age * DAY;\n  const events = o.events\n    ? o.events.map(([d, text]) => ({ at: ago(d * DAY), text }))\n    : [{ at: ago(created - 1 * DAY), text: 'Order picked up by courier, Manila hub' }, { at: ago(o.deliveredAgo * DAY), text: o.signature ? `Delivered, signed by ${o.signature}` : 'Delivered, left at front door' }];\n  return {\n    number: o.number,\n    customer: o.customer,\n    created_at: ago(created),\n    items: o.items,\n    total: total(o.items),\n    status: o.status ?? (o.deliveredAgo === null ? 'in_transit' : 'delivered'),\n    delivered_at: o.deliveredAgo === null ? null : ago(o.deliveredAgo * DAY),\n    tracking: { carrier: 'LBC Express', number: 'LBC77' + o.number, events },\n    signature: o.signature,\n    messages: o.messages.map(([d, from, text]) => ({ at: ago(d * DAY), from, text })),\n    shipping_address: o.address ?? `${o.customer.name}, Metro Manila`,\n  };\n});\nconst allOrders = [...demo, ...orders];\n\n// Ad spend per day (index 1 = last 24 hours)\nconst ads = [];\nfor (let d = 1; d <= 30; d++) {\n  const r = rng((today - d) * 7);\n  ads.push({ days_ago: d, meta: Math.round(25 + r() * 30), google: Math.round(10 + r() * 20) });\n}\n\nlet data = null;\nconst resource = String(q.resource || '');\nif (resource === 'products') data = products;\nelse if (resource === 'order') {\n  const n = String(q.number || '').replace(/[^0-9]/g, '');\n  data = allOrders.find((o) => o.number === n) ?? null;\n} else if (resource === 'orders') {\n  const days = Number(q.days) || 30;\n  data = allOrders.filter((o) => now - Date.parse(o.created_at) <= days * DAY);\n} else if (resource === 'ads') {\n  const days = Number(q.days) || 30;\n  data = ads.filter((a) => a.days_ago <= days);\n} else if (resource === 'inventory') {\n  // Dropshipped items are held by the supplier, so they never need a reorder.\n  data = products.filter((p) => !p.dropship).map((p) => {\n    const sold = orders\n      .filter((o) => now - Date.parse(o.created_at) <= 14 * DAY)\n      .reduce((s, o) => s + o.items.filter((i) => i.sku === p.sku).reduce((a, i) => a + i.qty, 0), 0);\n    return { ...p, sold_14d: sold, avg_daily: Math.round((sold / 14) * 100) / 100 };\n  });\n}\n\nreturn [{ json: { ok: data !== null, resource, data } }];\n"
       },
-      "id": "245b1294-cf7f-4566-84ca-0440475b4be3",
+      "id": "08f116e3-c939-41cd-acec-028b81ad8454",
       "name": "Mock store data",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -67,7 +67,7 @@
         "respondWith": "firstIncomingItem",
         "options": {}
       },
-      "id": "31a1c703-dac0-4fb0-a012-1f84126df980",
+      "id": "2cc9af46-bea6-42e8-821f-9689eb095738",
       "name": "Return data",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
@@ -83,7 +83,7 @@
         "width": 2050,
         "color": 5
       },
-      "id": "b2ba1632-7ee6-4482-9f68-22930a6f1ecc",
+      "id": "ce40ad77-ac51-4277-afbe-5afab11d5537",
       "name": "Note 5",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -98,7 +98,7 @@
         "path": "storeops-ticket",
         "options": {}
       },
-      "id": "de096b1b-5915-4c79-8d77-184f056a2392",
+      "id": "db9668ef-f65d-4048-a69c-2dd9ebc960ea",
       "name": "Ticket in",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -106,14 +106,14 @@
         340,
         380
       ],
-      "webhookId": "2adda6df-0c3d-4f3f-a63b-07e448a6179e"
+      "webhookId": "93612e60-ac3e-4987-bd42-0d743617e38b"
     },
     {
       "parameters": {
         "url": "=http://localhost:5678/webhook/storeops-store?resource=order&number={{ encodeURIComponent($json.body.order_number ?? '') }}",
         "options": {}
       },
-      "id": "42fd5e9d-87cf-4f9e-b1be-fb02685fb0c6",
+      "id": "28b2b1dc-111d-47b6-a05f-311e0326cf28",
       "name": "Support: get order",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -124,10 +124,24 @@
     },
     {
       "parameters": {
-        "jsCode": "// Combine the ticket with the real order data, so the AI answers from facts.\nconst ticket = $('Ticket in').item.json.body ?? {};\nconst order = $json.data ?? null;\nconst orderText = order\n  ? JSON.stringify({ number: order.number, status: order.status, created_at: order.created_at, delivered_at: order.delivered_at, items: order.items.map((i) => `${i.qty}x ${i.name}`), total: order.total, tracking: order.tracking })\n  : 'No order found for this number.';\nreturn {\n  json: {\n    ticket: { name: ticket.name ?? '', email: ticket.email ?? '', order_number: ticket.order_number ?? '', message: ticket.message ?? '' },\n    order,\n    prompt: `TODAY: ${new Date().toISOString().slice(0, 10)}\\nCUSTOMER: ${ticket.name ?? ''} <${ticket.email ?? ''}>\\nMESSAGE: ${ticket.message ?? ''}\\nORDER DATA: ${orderText}`,\n  },\n};\n",
+        "url": "=http://localhost:5678/webhook/storeops-store?resource=products",
+        "options": {}
+      },
+      "id": "d507ff7d-a117-4e2e-8779-75db205108ec",
+      "name": "Support: get products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine the ticket with the real order data and the product catalog, so the AI answers from facts.\nconst ticket = $('Ticket in').item.json.body ?? {};\nconst order = $('Support: get order').item.json.data ?? null;\nconst products = $json.data ?? [];\nconst orderText = order\n  ? JSON.stringify({ number: order.number, status: order.status, created_at: order.created_at, delivered_at: order.delivered_at, items: order.items.map((i) => `${i.qty}x ${i.name}`), total: order.total, tracking: order.tracking })\n  : 'No order found for this number.';\nconst catalog = products.map((p) => `- ${p.name} (${p.sku}, $${p.price}): ${p.specs ?? ''}`).join('\\n');\nreturn {\n  json: {\n    ticket: { name: ticket.name ?? '', email: ticket.email ?? '', order_number: ticket.order_number ?? '', message: ticket.message ?? '' },\n    order,\n    prompt: `TODAY: ${new Date().toISOString().slice(0, 10)}\\nCUSTOMER: ${ticket.name ?? ''} <${ticket.email ?? ''}>\\nMESSAGE: ${ticket.message ?? ''}\\nORDER DATA: ${orderText}\\nPRODUCT CATALOG:\\n${catalog}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "591055c4-fa44-4820-94c9-66b6c60c19a0",
+      "id": "ceab00a1-174a-40b1-aad2-750491d577c7",
       "name": "Support: build context",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -153,10 +167,10 @@
         },
         "builtInTools": {},
         "options": {
-          "systemMessage": "You are the support agent for Kapé & Co., a small online store selling coffee gear in the Philippines. Read the customer message and the ORDER DATA. Reply with JSON only, no other text. {\"category\": \"where_is_my_order\" | \"refund_request\" | \"damaged_item\" | \"product_question\" | \"other\", \"urgency\": 1-5, \"sentiment\": \"positive\" | \"neutral\" | \"negative\" | \"angry\", \"summary\": \"one sentence\", \"reply_draft\": \"friendly reply, max 90 words, signed Kapé & Co. Support\"}. Only state facts found in ORDER DATA. Never promise a refund, discount or date; say the team will review it."
+          "systemMessage": "You are the support agent for Kapé & Co., a small online store selling coffee gear in the Philippines. Read the customer message and the ORDER DATA. Reply with JSON only, no other text. {\"category\": \"where_is_my_order\" | \"refund_request\" | \"damaged_item\" | \"product_question\" | \"other\", \"urgency\": 1-5, \"sentiment\": \"positive\" | \"neutral\" | \"negative\" | \"angry\", \"summary\": \"one sentence\", \"reply_draft\": \"friendly reply, max 90 words, signed Kapé & Co. Support\"}. Only state facts found in ORDER DATA or PRODUCT CATALOG; for product questions, answer directly from the catalog. Never promise a refund, discount or date; say the team will review it."
         }
       },
-      "id": "035ece0a-f4d8-4f80-9757-0e77680c2220",
+      "id": "af288510-fdeb-4f78-b934-38d580c2be26",
       "name": "Support: AI read + draft",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
@@ -179,7 +193,7 @@
         "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\nconst ai = aiJson($json);\nconst ctx = $('Support: build context').item.json;\nconst t = ctx.ticket;\n\nconst categories = ['where_is_my_order', 'refund_request', 'damaged_item', 'product_question', 'other'];\nconst category = categories.includes(ai.category) ? ai.category : 'other';\nlet urgency = Math.round(Number(ai.urgency));\nif (!(urgency >= 1 && urgency <= 5)) urgency = 3;\nconst sentiment = ['positive', 'neutral', 'negative', 'angry'].includes(ai.sentiment) ? ai.sentiment : 'neutral';\n\n// Rules on top of the AI: angry customers and stuck parcels are always urgent.\nconst stuck = ctx.order?.status === 'in_transit' && Date.now() - Date.parse(ctx.order.created_at) > 7 * 86400000;\nif (sentiment === 'angry' || stuck) urgency = Math.max(urgency, 4);\n\nconst handoff = category === 'refund_request' || category === 'damaged_item';\nconst reply = ai.reply_draft || `Hi ${t.name || 'there'}, thanks for reaching out. A member of our team will get back to you shortly. Kapé & Co. Support`;\nconst summary = clip(ai.summary || t.message || '(empty message)', 200);\n\nreturn {\n  json: {\n    ...t, category, urgency, sentiment, summary, reply_draft: reply, handoff, ai_parsed: Object.keys(ai).length > 0,\n    channel: urgency >= 4 ? '#storeops-urgent' : '#storeops',\n    log: { time: new Date().toISOString(), agent: 'support-triage', ref: t.order_number ? '#' + String(t.order_number).replace('#', '') : t.email,\n      decision: category, status: handoff ? 'handed_to_refunds' : 'reply_needs_approval', summary, ai_parsed: Object.keys(ai).length > 0 },\n    slack_text: `${urgency >= 4 ? '🚨' : '💬'} *Support ticket* · ${category.replace(/_/g, ' ')} · urgency ${urgency}/5 · ${sentiment}\\n*From:* ${t.name} (${t.email})${t.order_number ? ' · order #' + String(t.order_number).replace('#', '') : ''}\\n*Summary:* ${summary}\\n*Draft reply (approve before sending):*\\n>${reply.replace(/\\n/g, '\\n>')}${handoff ? '\\n➡️ Handed to the Refund agent.' : ''}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "c6e15226-d537-46b5-be92-46390a870c52",
+      "id": "157ffe43-b549-46a6-a3c5-72798b77b431",
       "name": "Support: decide",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -284,7 +298,7 @@
         },
         "options": {}
       },
-      "id": "79d91597-bc4c-4cf5-aa6b-a1f3ce1b0d93",
+      "id": "400c2240-2a7c-4f85-b508-2674ea7781f5",
       "name": "Support: log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -313,7 +327,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "e69e761d-51fe-4f51-a2f5-4ade17618a39",
+      "id": "3d518fff-c2fc-4325-b7be-3fbe699de409",
       "name": "Support: Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
@@ -327,7 +341,7 @@
           "name": "Slack account"
         }
       },
-      "webhookId": "1296fc48-fcbc-4c84-a99b-5468aeffa446"
+      "webhookId": "9bd859d2-fad6-47aa-9742-ef8e15c41638"
     },
     {
       "parameters": {
@@ -340,7 +354,7 @@
           },
           "conditions": [
             {
-              "id": "3a634691-b2e2-4bd6-877f-c773e46a24fb",
+              "id": "2dd0439b-82ae-4fb4-ba33-8549c79d066b",
               "leftValue": "={{ $('Support: decide').item.json.handoff }}",
               "rightValue": true,
               "operator": {
@@ -354,7 +368,7 @@
         },
         "options": {}
       },
-      "id": "e5619c95-d000-4e6c-a20c-6ea1462da4ac",
+      "id": "47833ac4-86d5-4c28-ad94-4d6d9a3b52fa",
       "name": "Refund needed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
@@ -372,7 +386,7 @@
         "jsonBody": "={{ JSON.stringify({ order_number: $('Support: decide').item.json.order_number, email: $('Support: decide').item.json.email, reason: $('Support: decide').item.json.message, source: 'support-triage' }) }}",
         "options": {}
       },
-      "id": "99c74f7e-7651-4bcc-b666-1df6c4a6a3cf",
+      "id": "8ba74ca5-2bcf-453c-b6ef-dd546fa5bcc0",
       "name": "Hand off to Refund agent",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -388,8 +402,8 @@
         "width": 1600,
         "color": 4
       },
-      "id": "d1dfaf21-253c-4e50-8bc3-194a70616ef9",
-      "name": "Note 15",
+      "id": "1fbd94a9-3ec7-4a54-b596-d5df866b17ce",
+      "name": "Note 16",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -403,7 +417,7 @@
         "path": "storeops-refund",
         "options": {}
       },
-      "id": "9b9100a8-9e33-4889-bde3-f152d3a16139",
+      "id": "47596287-2631-4a67-a381-41812a9f3b49",
       "name": "Refund request in",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -411,14 +425,14 @@
         340,
         760
       ],
-      "webhookId": "10ff5f19-9d40-41e6-8910-c616d968dfde"
+      "webhookId": "e6560aac-cdd8-49f8-be28-2d9d0860f4a1"
     },
     {
       "parameters": {
         "url": "=http://localhost:5678/webhook/storeops-store?resource=order&number={{ encodeURIComponent($json.body.order_number ?? '') }}",
         "options": {}
       },
-      "id": "0e68840b-a2dd-41cb-80d5-0752fd8c3a97",
+      "id": "75364386-cba8-4ebb-90d1-9de88631b504",
       "name": "Refund: get order",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -432,7 +446,7 @@
         "jsCode": "const req = $('Refund request in').item.json.body ?? {};\nconst order = $json.data ?? null;\nreturn {\n  json: {\n    request: { order_number: String(req.order_number ?? '').replace('#', ''), email: req.email ?? '', reason: req.reason ?? '', source: req.source ?? 'direct' },\n    order,\n    prompt: `CUSTOMER REASON: ${req.reason ?? ''}\\nORDER STATUS: ${order ? order.status : 'not found'}\\nITEMS: ${order ? order.items.map((i) => i.name).join(', ') : '-'}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "4969a217-04b8-43e5-9487-872dbf38dcbb",
+      "id": "327f89c0-0eb2-45a9-a333-5af007e74290",
       "name": "Refund: build context",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -461,7 +475,7 @@
           "systemMessage": "Classify why a customer of an online coffee-gear store wants a refund. Reply with JSON only, no other text. {\"reason\": \"damaged\" | \"wrong_item\" | \"not_received\" | \"changed_mind\" | \"other\", \"summary\": \"one short sentence\"}"
         }
       },
-      "id": "c3c0bcbf-12eb-432b-be63-0a29e3583923",
+      "id": "ab8d8a57-9b76-484a-b66a-740721eb7096",
       "name": "Refund: AI classify reason",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
@@ -484,7 +498,7 @@
         "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\n// The AI only classifies the reason. The refund decision is made here, by fixed rules,\n// and the customer reply is a template: the AI never decides money or writes a promise.\nconst ai = aiJson($json);\nconst { request: r, order: o } = $('Refund: build context').item.json;\nconst reasons = ['damaged', 'wrong_item', 'not_received', 'changed_mind', 'other'];\nconst reason = reasons.includes(ai.reason) ? ai.reason : 'other';\n\nconst POLICY = { windowDays: 30, autoApproveMax: 50 };\nconst DAY = 86400000;\nconst name = o?.customer?.name?.split(' ')[0] ?? 'there';\nlet decision, status, why;\n\nif (!o) { decision = 'escalate'; status = 'needs_human'; why = 'Order not found.'; }\nelse if (r.email && r.email.toLowerCase() !== o.customer.email.toLowerCase()) { decision = 'escalate'; status = 'needs_human'; why = 'Email does not match the order.'; }\nelse if (o.delivered_at && Date.now() - Date.parse(o.delivered_at) > POLICY.windowDays * DAY) { decision = 'deny'; status = 'needs_approval'; why = `Delivered more than ${POLICY.windowDays} days ago.`; }\nelse if (reason === 'not_received' && o.status === 'delivered') { decision = 'investigate'; status = 'needs_approval'; why = 'Courier shows delivered: possible dispute risk.'; }\nelse if (reason === 'not_received') { decision = 'chase_courier'; status = 'auto_done'; why = 'Parcel still in transit: courier chased.'; }\nelse if ((reason === 'damaged' || reason === 'wrong_item') && o.total <= POLICY.autoApproveMax) { decision = 'refund'; status = 'auto_approved'; why = `${reason.replace('_', ' ')}, order total $${o.total} ≤ $${POLICY.autoApproveMax}.`; }\nelse { decision = 'refund'; status = 'needs_approval'; why = `${reason.replace('_', ' ')}, order total $${o?.total}: above auto-approve limit or unclear reason.`; }\n\nconst templates = {\n  refund: `Hi ${name}, we're sorry about your order #${r.order_number}. We've ${status === 'auto_approved' ? 'issued' : 'started'} a refund of $${o?.total} to your original payment method; it usually shows within 5–7 business days. Kapé & Co. Support`,\n  deny: `Hi ${name}, thanks for getting in touch about order #${r.order_number}. It was delivered more than ${POLICY.windowDays} days ago, which is outside our refund window, but we'd like to help: reply to this email and we'll look at a repair or replacement. Kapé & Co. Support`,\n  investigate: `Hi ${name}, we're sorry the parcel for order #${r.order_number} hasn't reached you. Our courier marks it as delivered, so we've opened an investigation with them and will update you within 2 business days. Kapé & Co. Support`,\n  chase_courier: `Hi ${name}, your order #${r.order_number} is still on its way. We've asked the courier for an update and will let you know as soon as we hear back. Kapé & Co. Support`,\n  escalate: `Hi, thanks for your message. A member of our team will review your request and reply within 1 business day. Kapé & Co. Support`,\n};\nconst icon = { auto_approved: '✅', auto_done: '✅', needs_approval: '🟡', needs_human: '🚨' }[status];\nconst summary = clip(ai.summary || r.reason, 200);\n\nreturn {\n  json: {\n    order_number: r.order_number, reason, decision, status, why, amount: o?.total ?? null, reply_draft: templates[decision], ai_parsed: Object.keys(ai).length > 0,\n    channel: status === 'needs_human' ? '#storeops-urgent' : '#storeops',\n    log: { time: new Date().toISOString(), agent: 'refund-handler', ref: '#' + r.order_number, decision: `${decision} (${reason})`, status, summary: `${why} ${summary}`, ai_parsed: Object.keys(ai).length > 0 },\n    slack_text: `${icon} *Refund request* · order #${r.order_number} · ${o ? '$' + o.total : 'no order'}${r.source !== 'direct' ? ' · via ' + r.source : ''}\\n*Reason (AI):* ${reason.replace('_', ' ')} · *Decision (rules):* ${decision.replace('_', ' ')} → *${status.replace('_', ' ')}*\\n*Why:* ${why}\\n*Reply:*\\n>${templates[decision]}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "cb4328d1-0bbd-4fae-a6bf-de5356f76f1d",
+      "id": "1b00d353-4828-43f4-8094-e1294ad24d81",
       "name": "Refund: decide (policy)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -589,7 +603,7 @@
         },
         "options": {}
       },
-      "id": "fec64086-adc7-4509-a9f7-a54e140684d0",
+      "id": "b20db14f-07c6-4cc7-a464-cf4600a3bc45",
       "name": "Refund: log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -618,7 +632,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "bc4e6a39-ff08-4276-87f4-6da225200231",
+      "id": "586487e9-648e-48af-a300-085a326445e1",
       "name": "Refund: Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
@@ -632,7 +646,7 @@
           "name": "Slack account"
         }
       },
-      "webhookId": "3b811147-7676-4dd6-ad34-4047ee816858"
+      "webhookId": "95a5c6f5-0291-4f58-9105-4fa999e71d45"
     },
     {
       "parameters": {
@@ -641,8 +655,8 @@
         "width": 1600,
         "color": 3
       },
-      "id": "39248ce6-0129-4789-aa23-4e337fe74835",
-      "name": "Note 23",
+      "id": "3949aaf4-6273-4834-acdf-4251564b6b41",
+      "name": "Note 24",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -656,7 +670,7 @@
         "path": "storeops-dispute",
         "options": {}
       },
-      "id": "4565a318-0a62-44a8-a79c-7a374dd8c535",
+      "id": "daef49c9-8e89-4863-957e-a74459a9e417",
       "name": "Dispute in",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -664,14 +678,14 @@
         340,
         1140
       ],
-      "webhookId": "2be554b5-b242-4210-8877-1b769a9ae428"
+      "webhookId": "1a69c089-39c0-4ab8-89ad-9dddad90f8e7"
     },
     {
       "parameters": {
         "url": "=http://localhost:5678/webhook/storeops-store?resource=order&number={{ encodeURIComponent($json.body.order_number ?? '') }}",
         "options": {}
       },
-      "id": "0368d811-ca75-4ada-bb62-ef40cb22fb3a",
+      "id": "c8db5bde-5da7-4718-aefc-df0f4693a289",
       "name": "Dispute: get order",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -685,7 +699,7 @@
         "jsCode": "// Collect the evidence from the order. Scoring is done here, not by the AI.\nconst d = $('Dispute in').item.json.body ?? {};\nconst o = $json.data ?? null;\nconst delivered = o?.status === 'delivered';\nconst evidence = [\n  { item: 'Order found', ok: !!o },\n  { item: 'Courier tracking number', ok: !!o?.tracking?.number, detail: o?.tracking ? `${o.tracking.carrier} ${o.tracking.number}` : '' },\n  { item: 'Delivery confirmed by courier', ok: delivered, detail: o?.delivered_at ?? '' },\n  { item: 'Signature on delivery', ok: !!o?.signature, detail: o?.signature ?? '' },\n  { item: 'Customer contact after delivery', ok: (o?.messages ?? []).some((m) => m.from === 'customer' && o.delivered_at && Date.parse(m.at) > Date.parse(o.delivered_at)), detail: (o?.messages ?? []).filter((m) => m.from === 'customer').map((m) => `\"${m.text}\"`).join(' ') },\n];\nconst weights = [0, 20, 35, 30, 15];\nconst score = evidence.reduce((s, e, i) => s + (e.ok ? weights[i] : 0), 0);\nreturn {\n  json: {\n    dispute: { order_number: String(d.order_number ?? '').replace('#', ''), reason: d.reason ?? 'unknown', amount: d.amount ?? o?.total ?? null, respond_by: d.respond_by ?? '' },\n    order: o, evidence, score,\n    prompt: `DISPUTE REASON: ${d.reason}\\nAMOUNT: $${d.amount ?? o?.total}\\nORDER: ${o ? JSON.stringify({ number: o.number, customer: o.customer.name, created_at: o.created_at, items: o.items.map((i) => i.name), total: o.total }) : 'not found'}\\nEVIDENCE:\\n${evidence.map((e) => `- ${e.item}: ${e.ok ? 'YES' : 'NO'}${e.detail ? ' (' + e.detail + ')' : ''}`).join('\\n')}\\nTRACKING EVENTS: ${o ? o.tracking.events.map((e) => e.at.slice(0, 10) + ' ' + e.text).join('; ') : '-'}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "ebff6c17-15c3-4215-a43b-80b3b44b8bb5",
+      "id": "68a97e8b-fab1-4ed0-8858-ecfe815aa329",
       "name": "Dispute: collect evidence",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -714,7 +728,7 @@
           "systemMessage": "You write chargeback rebuttals for a small online store. Use ONLY the evidence given; never invent facts. Be factual and concise (max 150 words), cite dates, tracking and signature where present. Reply with JSON only, no other text. {\"rebuttal\": \"text\", \"summary\": \"one sentence\"}"
         }
       },
-      "id": "6da603db-38c0-4757-bb95-d309842b5777",
+      "id": "8907ecfd-35dc-46f2-b3a3-e4666b16091c",
       "name": "Dispute: AI write rebuttal",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
@@ -737,7 +751,7 @@
         "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\nconst ai = aiJson($json);\nconst c = $('Dispute: collect evidence').item.json;\nconst strength = c.score >= 80 ? 'strong' : c.score >= 50 ? 'medium' : 'weak';\nconst recommend = strength === 'weak' ? 'accept (refund) — evidence too thin to win' : 'fight with the rebuttal below';\nconst missing = c.evidence.filter((e) => !e.ok).map((e) => e.item);\nconst rebuttal = ai.rebuttal || '(AI unavailable: write the rebuttal manually from the evidence list.)';\nconst summary = clip(ai.summary || `Dispute on #${c.dispute.order_number}: ${c.dispute.reason}`, 200);\nreturn {\n  json: {\n    ...c.dispute, score: c.score, strength, recommend, missing, rebuttal, ai_parsed: Object.keys(ai).length > 0,\n    channel: '#storeops-urgent',\n    log: { time: new Date().toISOString(), agent: 'dispute-builder', ref: '#' + c.dispute.order_number, decision: `${strength} (${c.score}/100): ${recommend}`, status: 'needs_approval', summary, ai_parsed: Object.keys(ai).length > 0 },\n    slack_text: `⚖️ *Payment dispute* · order #${c.dispute.order_number} · $${c.dispute.amount} · \"${c.dispute.reason}\"${c.dispute.respond_by ? ' · respond by ' + c.dispute.respond_by : ''}\\n*Evidence:* ${strength} (${c.score}/100)\\n${c.evidence.map((e) => `${e.ok ? '✅' : '❌'} ${e.item}${e.ok && e.detail ? ': ' + clip(e.detail, 90) : ''}`).join('\\n')}\\n*Recommendation:* ${recommend}\\n*Draft rebuttal (approve before submitting):*\\n>${rebuttal.replace(/\\n/g, '\\n>')}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "bb9143ee-8f5a-4c7e-89ac-f5aaab5fbd9a",
+      "id": "aa47d405-286c-477f-b11f-216d77b2af24",
       "name": "Dispute: decide",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -842,7 +856,7 @@
         },
         "options": {}
       },
-      "id": "af63a6f2-df63-4031-83b2-5c36cae33b16",
+      "id": "d9780fae-64bb-4f87-af4c-9d51f9019356",
       "name": "Dispute: log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -871,7 +885,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "f7cbe77b-4481-4fcc-8ef1-85e3a014ca1e",
+      "id": "6751eb65-926a-4d7f-8432-16adc57299d2",
       "name": "Dispute: Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
@@ -885,7 +899,7 @@
           "name": "Slack account"
         }
       },
-      "webhookId": "6b347167-dddc-4f0d-af5f-ce9756065699"
+      "webhookId": "e24764dd-7e5e-4d57-a0bc-4070023fd36a"
     },
     {
       "parameters": {
@@ -894,8 +908,8 @@
         "width": 1380,
         "color": 6
       },
-      "id": "c170588d-4497-45fd-aebf-d8491a82db8a",
-      "name": "Note 31",
+      "id": "09a686af-e2a7-43ea-8916-e7a6721f1dba",
+      "name": "Note 32",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -909,7 +923,7 @@
         "path": "storeops-product",
         "options": {}
       },
-      "id": "e053e411-ded7-4d15-9876-28031cf106b8",
+      "id": "97f070a8-8ef8-4e23-8c69-83fc34dcadae",
       "name": "New product in",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -917,14 +931,14 @@
         340,
         1520
       ],
-      "webhookId": "5e766901-9b7b-4219-a201-db19a3e62ec3"
+      "webhookId": "7d60ad8b-6e16-441c-b33d-76135add51de"
     },
     {
       "parameters": {
         "jsCode": "const p = $('New product in').item.json.body ?? {};\nreturn { json: { product: p, prompt: `PRODUCT FACTS (use only these):\\n${Object.entries(p).map(([k, v]) => `- ${k}: ${v}`).join('\\n')}` } };\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "1aff4506-4fe6-44fe-a0bf-376290b8530a",
+      "id": "f1e6737b-d286-40da-b528-8c900a2d61cf",
       "name": "Listing: build prompt",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -953,7 +967,7 @@
           "systemMessage": "You write Shopify product listings for Kapé & Co., a Filipino coffee-gear store. Warm, clear, no hype. Use only the PRODUCT FACTS. Do not use superlatives or health claims. Reply with JSON only, no other text. {\"title\": \"max 70 chars\", \"description\": \"60-120 words\", \"bullets\": [\"3-5 short benefit bullets\"], \"seo_meta\": \"max 155 chars\", \"tags\": [\"3-8 lowercase tags\"]}"
         }
       },
-      "id": "5eb7d196-94ba-4dec-a4c6-e44e82f751cf",
+      "id": "32cc363e-4a9f-4b36-b86c-88c0ca9f6741",
       "name": "Listing: AI write copy",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
@@ -976,7 +990,7 @@
         "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\n// Check the AI's copy against store rules before anyone sees it.\nconst ai = aiJson($json);\nconst p = $('Listing: build prompt').item.json.product;\nconst BANNED = ['best', 'cure', 'guaranteed', '#1', 'miracle', 'healthiest', 'cheapest'];\nconst issues = [];\n\nlet title = String(ai.title || p.name || '').trim();\nif (title.length > 70) { issues.push(`title cut from ${title.length} to 70 chars`); title = clip(title, 70); }\nlet meta = String(ai.seo_meta || '').trim();\nif (!meta) issues.push('no SEO description');\nif (meta.length > 160) { issues.push(`SEO description cut from ${meta.length} to 160 chars`); meta = clip(meta, 160); }\nlet bullets = Array.isArray(ai.bullets) ? ai.bullets.map(String).filter(Boolean).slice(0, 5) : [];\nif (bullets.length < 3) issues.push('fewer than 3 bullets');\nconst description = String(ai.description || '').trim();\nif (!description) issues.push('no description');\nconst tags = Array.isArray(ai.tags) ? ai.tags.map((t) => String(t).toLowerCase()).slice(0, 8) : [];\n\nconst allText = [title, meta, description, ...bullets].join(' ').toLowerCase();\nconst found = BANNED.filter((w) => new RegExp(`(^|\\\\W)${w.replace('#', '\\\\#')}(\\\\W|$)`).test(allText));\nif (found.length) issues.push(`banned claims: ${found.join(', ')}`);\nconst status = issues.length ? 'needs_fixes' : 'ready_for_review';\n\nreturn {\n  json: {\n    sku: p.sku, title, description, bullets, seo_meta: meta, tags, issues, status, ai_parsed: Object.keys(ai).length > 0,\n    channel: '#storeops',\n    log: { time: new Date().toISOString(), agent: 'listing-writer', ref: p.sku || p.name, decision: title, status, summary: issues.length ? issues.join('; ') : 'All checks passed', ai_parsed: Object.keys(ai).length > 0 },\n    slack_text: `🛍️ *New listing draft* · ${p.sku} · ${status === 'ready_for_review' ? '✅ passed checks' : '⚠️ ' + issues.join('; ')}\\n*Title:* ${title}\\n*SEO:* ${meta}\\n*Description:* ${clip(description, 600)}\\n${bullets.map((b) => '• ' + b).join('\\n')}\\n*Tags:* ${tags.join(', ')}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "e4f56fcf-883e-46b1-8bfe-b86818a65ea4",
+      "id": "2078a39e-931e-473b-9f63-34b730f3bcca",
       "name": "Listing: check copy",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1081,7 +1095,7 @@
         },
         "options": {}
       },
-      "id": "4d7e8532-8d30-427a-91cd-01f335037452",
+      "id": "28c5051c-96d2-4563-aa5d-ea72250eed41",
       "name": "Listing: log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1110,7 +1124,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "f1a5179a-457e-4d88-b6a5-d8148c4aad6d",
+      "id": "f7e4ed5c-68b3-48a1-adb0-3b084d8aba2a",
       "name": "Listing: Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
@@ -1124,7 +1138,7 @@
           "name": "Slack account"
         }
       },
-      "webhookId": "7641fa65-7b41-4ec4-9e0f-448330cb331f"
+      "webhookId": "d810b325-b31d-43fe-a559-64e31f4e8cf4"
     },
     {
       "parameters": {
@@ -1133,8 +1147,8 @@
         "width": 1600,
         "color": 2
       },
-      "id": "01ceb899-6418-4e68-a215-478d85c817ab",
-      "name": "Note 38",
+      "id": "16371a91-9627-4c3c-8e17-18e36545b76f",
+      "name": "Note 39",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -1153,7 +1167,7 @@
           ]
         }
       },
-      "id": "d8987dd2-e01a-425f-9c16-b7c50d403684",
+      "id": "71eefa8e-45d6-4dc4-a83c-927ee3fac7c4",
       "name": "Every day 8:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -1168,7 +1182,7 @@
         "path": "storeops-report",
         "options": {}
       },
-      "id": "222a66c9-d12c-4d21-b983-8c8681b70ca9",
+      "id": "b90f11ec-c4e1-4bda-bacc-0f9c8fde4b8b",
       "name": "Run report now",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -1176,14 +1190,14 @@
         340,
         2060
       ],
-      "webhookId": "0973f206-8476-4978-8bf9-7a312f5fd888"
+      "webhookId": "499c36bd-d069-4144-b7d4-f42802744af7"
     },
     {
       "parameters": {
         "url": "=http://localhost:5678/webhook/storeops-store?resource=orders&days=2",
         "options": {}
       },
-      "id": "2ce0f261-e1e7-45da-a1f3-0524f6339404",
+      "id": "c1b4dc14-c1c8-4a11-b5be-a170ffcce752",
       "name": "Get orders (48h)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -1197,7 +1211,7 @@
         "url": "=http://localhost:5678/webhook/storeops-store?resource=ads&days=2",
         "options": {}
       },
-      "id": "3bf1b545-0518-43fb-9f50-9a11ddf69d7f",
+      "id": "3e76a0f4-b059-49b8-82d3-7c4db62b5bf7",
       "name": "Get ad spend",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -1210,7 +1224,7 @@
       "parameters": {
         "jsCode": "// All numbers are calculated here. The AI only writes the commentary.\nconst DAY = 86400000;\nconst now = Date.now();\nconst orders = $('Get orders (48h)').first().json.data ?? [];\nconst ads = $('Get ad spend').first().json.data ?? [];\nfunction kpis(fromDays, toDays, adDay) {\n  const os = orders.filter((o) => { const a = now - Date.parse(o.created_at); return a >= toDays * DAY && a < fromDays * DAY; });\n  const revenue = os.reduce((s, o) => s + o.total, 0);\n  const ad = ads.find((a) => a.days_ago === adDay) ?? { meta: 0, google: 0 };\n  const spend = ad.meta + ad.google;\n  const units = {};\n  os.forEach((o) => o.items.forEach((i) => { units[i.name] = (units[i.name] ?? 0) + i.qty; }));\n  const top = Object.entries(units).sort((a, b) => b[1] - a[1])[0];\n  return { orders: os.length, revenue, aov: os.length ? Math.round((revenue / os.length) * 100) / 100 : 0, ad_spend: spend, roas: spend ? Math.round((revenue / spend) * 100) / 100 : null, top_product: top ? `${top[0]} (${top[1]} sold)` : '-' };\n}\nconst today = kpis(1, 0, 1);\nconst prev = kpis(2, 1, 2);\nconst pct = (a, b) => (b ? Math.round(((a - b) / b) * 100) : null);\nconst change = { revenue: pct(today.revenue, prev.revenue), orders: pct(today.orders, prev.orders), roas: today.roas && prev.roas ? pct(today.roas, prev.roas) : null };\nreturn [{ json: { today, prev, change, prompt: `LAST 24H: ${JSON.stringify(today)}\\nPREVIOUS 24H: ${JSON.stringify(prev)}\\nCHANGE %: ${JSON.stringify(change)}\\nBREAK-EVEN ROAS: 2.0` } }];\n"
       },
-      "id": "95e4487c-6a85-4c11-8a3c-9822a99d0a38",
+      "id": "07935170-433c-40a6-90ce-8d2569b8a118",
       "name": "Report: calculate KPIs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1239,7 +1253,7 @@
           "systemMessage": "You are the analyst for a small online coffee-gear store. You get KPIs that are already calculated; never recalculate or invent numbers. Explain what matters in plain English for the owner. Reply with JSON only, no other text. {\"bullets\": [\"2-3 short bullets: what changed, likely why, one action\"]}"
         }
       },
-      "id": "5b009175-a6fc-4eeb-b795-f84496f4e400",
+      "id": "cafe2272-5f57-47e9-97c2-abd77bedd241",
       "name": "Report: AI explain numbers",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
@@ -1262,7 +1276,7 @@
         "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\nconst ai = aiJson($json);\nconst { today: t, prev: p, change: c } = $('Report: calculate KPIs').item.json;\nconst fmt = (n) => (n === null ? 'n/a' : (n > 0 ? '+' : '') + n + '%');\nconst alert = t.roas !== null && t.roas < 2;\nconst bullets = Array.isArray(ai.bullets) && ai.bullets.length ? ai.bullets.slice(0, 3).map(String) : ['(AI summary unavailable: numbers above are still correct.)'];\nconst summary = clip(`Revenue $${t.revenue} (${fmt(c.revenue)}), ${t.orders} orders, ROAS ${t.roas ?? 'n/a'}`, 200);\nreturn {\n  json: {\n    ...t, change: c, alert, bullets, ai_parsed: Object.keys(ai).length > 0,\n    channel: alert ? '#storeops-urgent' : '#storeops',\n    log: { time: new Date().toISOString(), agent: 'daily-report', ref: new Date().toISOString().slice(0, 10), decision: alert ? 'ROAS below break-even' : 'normal', status: 'auto_done', summary, ai_parsed: Object.keys(ai).length > 0 },\n    slack_text: `📊 *Kapé & Co. daily report* (last 24h vs previous 24h)\\n• Revenue: *$${t.revenue}* (${fmt(c.revenue)}) · Orders: *${t.orders}* (${fmt(c.orders)}) · AOV: $${t.aov}\\n• Ad spend: $${t.ad_spend} · ROAS: *${t.roas ?? 'n/a'}* (${fmt(c.roas)})${alert ? ' ⚠️ below break-even 2.0' : ''}\\n• Top product: ${t.top_product}\\n*What it means:*\\n${bullets.map((b) => '› ' + b).join('\\n')}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "5eb2cf45-061a-4eb8-af23-b05d612a569e",
+      "id": "ad1a65bd-002d-4a1a-a325-0fdcb47fdee5",
       "name": "Report: write summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1367,7 +1381,7 @@
         },
         "options": {}
       },
-      "id": "2cb342ec-f09d-4fd7-8f7d-3ba3687eaaaf",
+      "id": "7e045ce8-7f01-4a3a-b8a6-d8b391b9d212",
       "name": "Report: log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1396,7 +1410,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "339b9bec-9499-452b-ad55-1ae2ed971192",
+      "id": "4e1b7471-4a48-4114-b4df-05e2f232bb2a",
       "name": "Report: Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
@@ -1410,7 +1424,7 @@
           "name": "Slack account"
         }
       },
-      "webhookId": "0c45c942-ea7a-42c2-9a7d-48be5dc779d9"
+      "webhookId": "64087340-0b53-4e66-8d70-d36e7ff0b2e9"
     },
     {
       "parameters": {
@@ -1419,8 +1433,8 @@
         "width": 1600,
         "color": 5
       },
-      "id": "ab79b1b5-dfa1-469a-a9e4-e56a94c1636e",
-      "name": "Note 48",
+      "id": "23c173c2-5db8-4350-933c-bcff01a81181",
+      "name": "Note 49",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -1439,7 +1453,7 @@
           ]
         }
       },
-      "id": "603791b9-ff0e-4b94-89c6-2abec78fdf36",
+      "id": "fd28939f-3089-4017-b56c-b74e25285e34",
       "name": "Every day 9:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -1454,7 +1468,7 @@
         "path": "storeops-stock",
         "options": {}
       },
-      "id": "e9d93c2b-0817-4b73-af4f-3e22c86db9e0",
+      "id": "0363aff4-419f-4c44-bd0f-856efa1ea00d",
       "name": "Run stock check now",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
@@ -1462,14 +1476,14 @@
         340,
         2490
       ],
-      "webhookId": "2329faaa-a763-476a-b0fa-980bddd174ad"
+      "webhookId": "94875e3e-8319-4dc3-8791-7dcb81ae1594"
     },
     {
       "parameters": {
         "url": "=http://localhost:5678/webhook/storeops-store?resource=inventory",
         "options": {}
       },
-      "id": "af2e8a78-8237-40bd-818f-196ba38f6b28",
+      "id": "8ed61ff1-e346-4593-8e9f-a90d1284afa5",
       "name": "Stock: get inventory",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -1482,7 +1496,7 @@
       "parameters": {
         "jsCode": "// Days of stock left = stock ÷ average daily sales. Reorder when it won't last\n// until a new delivery arrives (supplier lead time + 7-day safety buffer).\nconst BUFFER = 7, COVER_DAYS = 45;\nconst inv = $input.first().json.data ?? [];\nconst low = inv\n  .map((p) => ({ ...p, days_left: p.avg_daily > 0 ? Math.round((p.stock / p.avg_daily) * 10) / 10 : 999 }))\n  .filter((p) => p.days_left < p.lead_time_days + BUFFER)\n  .map((p) => ({ ...p, reorder_qty: Math.max(10, Math.ceil(p.avg_daily * COVER_DAYS - p.stock)) }));\nconst bySupplier = {};\nlow.forEach((p) => { (bySupplier[p.supplier] ??= { supplier: p.supplier, supplier_email: p.supplier_email, items: [] }).items.push(p); });\nreturn Object.values(bySupplier).map((s) => ({\n  json: { ...s, prompt: `SUPPLIER: ${s.supplier}\\nITEMS TO REORDER:\\n${s.items.map((i) => `- ${i.name} (SKU ${i.sku}): ${i.reorder_qty} units`).join('\\n')}\\nREQUESTED DELIVERY: within ${Math.min(...s.items.map((i) => i.lead_time_days))} days` },\n}));\n"
       },
-      "id": "db631a29-e6b1-4002-8630-435f03ba82a0",
+      "id": "76ebb101-608a-413d-865c-762904c92d72",
       "name": "Stock: find low items",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1511,7 +1525,7 @@
           "systemMessage": "You write short, polite purchase emails for Kapé & Co. to a supplier. Include every item and quantity exactly as given; do not change numbers. Reply with JSON only, no other text. {\"subject\": \"short subject\", \"email_body\": \"email text, max 120 words, signed Kapé & Co. Purchasing\"}"
         }
       },
-      "id": "139061d4-62eb-4722-9429-b0ab828aa68d",
+      "id": "d2b44f0a-0de6-41eb-ae83-f8b5d573eb0e",
       "name": "Stock: AI draft supplier email",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.2,
@@ -1534,7 +1548,7 @@
         "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\nconst ai = aiJson($json);\nconst s = $('Stock: find low items').item.json;\nconst lines = s.items.map((i) => `- ${i.name} (SKU ${i.sku}): ${i.reorder_qty} units`).join('\\n');\nlet email = String(ai.email_body || '');\n// The quantities must come from our calculation. If the AI changed or dropped one, use the template.\nconst qtyOk = s.items.every((i) => email.includes(String(i.reorder_qty)));\nif (!email || !qtyOk) email = `Hi ${s.supplier} team,\\n\\nWe'd like to place a reorder:\\n${lines}\\n\\nCould you confirm availability and the delivery date?\\n\\nThank you,\\nKapé & Co. Purchasing`;\nconst subject = clip(ai.subject || `Reorder request from Kapé & Co.`, 90);\nconst urgent = s.items.some((i) => i.days_left < i.lead_time_days);\nconst summary = s.items.map((i) => `${i.sku}: ${i.days_left}d left, order ${i.reorder_qty}`).join('; ');\nreturn {\n  json: {\n    supplier: s.supplier, supplier_email: s.supplier_email, subject, email, urgent, items: s.items, ai_parsed: Object.keys(ai).length > 0,\n    channel: urgent ? '#storeops-urgent' : '#storeops',\n    log: { time: new Date().toISOString(), agent: 'stock-reorder', ref: s.supplier, decision: urgent ? 'stock-out before restock' : 'reorder soon', status: 'needs_approval', summary, ai_parsed: Object.keys(ai).length > 0 },\n    slack_text: `${urgent ? '🚨' : '📦'} *Low stock* · ${s.supplier}\\n${s.items.map((i) => `• ${i.name}: ${i.stock} left, sells ${i.avg_daily}/day → *${i.days_left} days* left (supplier lead time ${i.lead_time_days}d)${i.days_left < i.lead_time_days ? ' ⚠️ will sell out before restock' : ''}`).join('\\n')}\\n*Draft email to ${s.supplier_email} (approve before sending):*\\n*Subject:* ${subject}\\n>${email.replace(/\\n/g, '\\n>')}`,\n  },\n};\n",
         "mode": "runOnceForEachItem"
       },
-      "id": "c7f4c9f4-c8fc-48aa-aa3b-e1afc745a58b",
+      "id": "c8192394-36d2-42be-89f6-3914f9428b80",
       "name": "Stock: check draft",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1639,7 +1653,7 @@
         },
         "options": {}
       },
-      "id": "b1edbcbb-1339-4c2f-ae26-5c8243aa506f",
+      "id": "db1fe85c-0166-49fe-a1b0-388abce3c932",
       "name": "Stock: log",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
@@ -1668,7 +1682,7 @@
           "includeLinkToWorkflow": false
         }
       },
-      "id": "a076d9bf-2aa0-471c-9c1c-375d7d78d2bd",
+      "id": "d852762f-26c4-45bd-a26e-fd6a283a7870",
       "name": "Stock: Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
@@ -1682,7 +1696,780 @@
           "name": "Slack account"
         }
       },
-      "webhookId": "088db6a3-65e1-42a4-bcb9-dafe9c64b8d7"
+      "webhookId": "cf77b859-6065-4599-9210-6c3e974ec9a5"
+    },
+    {
+      "parameters": {
+        "content": "## 7 · Content script agent\nPOST `/webhook/storeops-content` `{sku, platform: tiktok|reels|shorts, angle}`\nAI writes a short-form video script (hook, shots, voiceover, on-screen text, CTA, caption) from the product facts. Code checks **speaking time vs the platform limit**, hook length, banned claims and that **every price is the real price**.",
+        "height": 330,
+        "width": 1600,
+        "color": 6
+      },
+      "id": "37942efc-d02d-48aa-93a8-1e2049b35172",
+      "name": "Note 58",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        2610
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "storeops-content",
+        "options": {}
+      },
+      "id": "9f0c385e-4b3a-4d23-877b-c134bae7afa2",
+      "name": "Content request in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        340,
+        2760
+      ],
+      "webhookId": "30c7835d-855c-4c25-af74-2178ada1ed01"
+    },
+    {
+      "parameters": {
+        "url": "=http://localhost:5678/webhook/storeops-store?resource=products",
+        "options": {}
+      },
+      "id": "79577654-8fd5-4a25-be63-9c0bd0edec4f",
+      "name": "Content: get products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        2760
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pick the product and give the AI only its facts.\nconst req = $('Content request in').item.json.body ?? {};\nconst products = $json.data ?? [];\nconst product = products.find((p) => p.sku === req.sku) ?? null;\nconst platform = ['tiktok', 'reels', 'shorts'].includes(String(req.platform).toLowerCase()) ? String(req.platform).toLowerCase() : 'tiktok';\nconst angle = req.angle || 'show how the product is used in a morning coffee routine';\nreturn {\n  json: {\n    request: { sku: req.sku ?? '', platform, angle },\n    product,\n    prompt: product\n      ? `PLATFORM: ${platform}\\nANGLE: ${angle}\\nPRODUCT FACTS (use only these):\\n- name: ${product.name}\\n- price: $${product.price}\\n- details: ${product.specs}`\n      : `No product found for SKU ${req.sku}.`,\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "bd90ae9d-16e0-40e0-9480-a2588cc5caff",
+      "name": "Content: build prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        2760
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "systemMessage": "You write short-form video scripts (TikTok, Instagram Reels, YouTube Shorts) for Kapé & Co., a Filipino coffee-gear store. Casual, warm, Taglish is fine. Use only the PRODUCT FACTS; no superlatives or health claims. Open with a hook that works in the first 3 seconds. Keep it under 45 seconds of speech. Reply with JSON only, no other text. {\"hook\": \"max 12 words\", \"scenes\": [{\"shot\": \"what the camera shows\", \"voiceover\": \"what is said\", \"on_screen_text\": \"max 6 words\"}], \"cta\": \"one line\", \"caption\": \"max 150 chars\", \"hashtags\": [\"3-6 tags without #\"]}"
+        }
+      },
+      "id": "af925189-36f2-48f4-b544-24c854ef27af",
+      "name": "Content: AI write script",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        2760
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "9mySOrvOd3u4IEmZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\n// The AI writes the script. Code checks length, claims and price before anyone films it.\nconst ai = aiJson($json);\nconst { request: r, product: p } = $('Content: build prompt').item.json;\nconst LIMIT = { tiktok: 60, reels: 90, shorts: 60 }[r.platform];\nconst BANNED = ['best', 'cure', 'guaranteed', '#1', 'miracle', 'healthiest', 'cheapest', 'boosts immunity'];\nconst issues = [];\n\nconst scenes = Array.isArray(ai.scenes) ? ai.scenes.slice(0, 8).map((s) => ({ shot: String(s.shot ?? ''), voiceover: String(s.voiceover ?? ''), on_screen_text: String(s.on_screen_text ?? '') })) : [];\nconst hook = String(ai.hook ?? '').trim();\nconst cta = String(ai.cta ?? '').trim();\nconst caption = String(ai.caption ?? '').trim();\nlet hashtags = Array.isArray(ai.hashtags) ? ai.hashtags.map((h) => '#' + String(h).replace(/^#/, '').replace(/\\s+/g, '').toLowerCase()).filter((h) => h.length > 1) : [];\n\nif (!p) issues.push(`no product with SKU ${r.sku}`);\nif (!hook) issues.push('no hook');\nif (scenes.length < 3) issues.push('fewer than 3 scenes');\nif (!cta) issues.push('no call to action');\n\n// Speaking time: about 2.5 words per second.\nconst spoken = [hook, ...scenes.map((s) => s.voiceover), cta].join(' ');\nconst words = spoken.split(/\\s+/).filter(Boolean).length;\nconst seconds = Math.round(words / 2.5);\nif (seconds > LIMIT) issues.push(`about ${seconds}s of voiceover, over the ${LIMIT}s limit for ${r.platform}`);\nif (hook.split(/\\s+/).length > 15) issues.push('hook is longer than 15 words (should grab attention in ~3s)');\nconst longText = scenes.filter((s) => s.on_screen_text.split(/\\s+/).filter(Boolean).length > 8).length;\nif (longText) issues.push(`${longText} on-screen text line(s) over 8 words`);\nif (hashtags.length > 6) { issues.push(`hashtags cut from ${hashtags.length} to 6`); hashtags = hashtags.slice(0, 6); }\n\nconst allText = [hook, cta, caption, ...scenes.flatMap((s) => [s.voiceover, s.on_screen_text])].join(' ');\nconst found = BANNED.filter((w) => new RegExp(`(^|\\\\W)${w.replace('#', '\\\\#')}(\\\\W|$)`, 'i').test(allText));\nif (found.length) issues.push(`banned claims: ${found.join(', ')}`);\n// Any price in the script must be the real price.\nconst prices = [...allText.matchAll(/(?:\\$|₱|PHP\\s?)(\\d+(?:\\.\\d+)?)/gi)].map((m) => Number(m[1]));\nconst wrong = p ? prices.filter((n) => n !== p.price) : [];\nif (wrong.length) issues.push(`wrong price in script: ${wrong.map((n) => '$' + n).join(', ')} (real price $${p.price})`);\n\nconst ok = Object.keys(ai).length > 0;\nconst status = !ok ? 'needs_human' : issues.length ? 'needs_fixes' : 'ready_to_film';\nconst name = p?.name ?? r.sku;\nreturn {\n  json: {\n    sku: r.sku, platform: r.platform, hook, scenes, cta, caption, hashtags, seconds, issues, status, ai_parsed: ok,\n    channel: '#storeops',\n    log: { time: new Date().toISOString(), agent: 'content-scripts', ref: `${r.sku} · ${r.platform}`, decision: clip(hook || '(no script)', 120), status, summary: issues.length ? issues.join('; ') : `~${seconds}s, all checks passed`, ai_parsed: ok },\n    slack_text: ok\n      ? `🎬 *Short-form script* · ${name} · ${r.platform} · ~${seconds}s · ${issues.length ? '⚠️ ' + issues.join('; ') : '✅ passed checks'}\\n*Hook (0-3s):* ${hook}\\n${scenes.map((s, i) => `*${i + 1}.* _${s.shot}_\\n   🎙️ ${s.voiceover}${s.on_screen_text ? `\\n   🔤 ${s.on_screen_text}` : ''}`).join('\\n')}\\n*CTA:* ${cta}\\n*Caption:* ${caption} ${hashtags.join(' ')}`\n      : `🎬 *Short-form script* · ${name} · ${r.platform}\\n⚠️ AI unavailable, no script written. Try again later or write it manually.`,\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "7dfa2fca-2d8e-44a7-a6f0-89fa341e2263",
+      "name": "Content: check script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        2760
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiMUwdukV1VbU5XbSO8BsmVZh2n26BxX0OG2L-qZ4d8",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Activity"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $('Content: check script').item.json.log.time }}",
+            "agent": "={{ $('Content: check script').item.json.log.agent }}",
+            "ref": "={{ $('Content: check script').item.json.log.ref }}",
+            "decision": "={{ $('Content: check script').item.json.log.decision }}",
+            "status": "={{ $('Content: check script').item.json.log.status }}",
+            "summary": "={{ $('Content: check script').item.json.log.summary }}",
+            "ai_parsed": "={{ $('Content: check script').item.json.log.ai_parsed }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ref",
+              "displayName": "ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_parsed",
+              "displayName": "ai_parsed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "14795a0a-6cf9-43e7-b219-a5fa5753f42c",
+      "name": "Content: log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        2760
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aWx9anodtEVTHvFL",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Content: check script').item.json.channel }}",
+          "mode": "name"
+        },
+        "text": "={{ $('Content: check script').item.json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "43fe13ec-1339-4a99-b550-00974e4a7547",
+      "name": "Content: Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1660,
+        2760
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "H61QTRY53g8Yr5TG",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "3fb9fb31-80e3-496a-ac7a-64621505b7c6"
+    },
+    {
+      "parameters": {
+        "content": "## 8 · Social posting agent\nPOST `/webhook/storeops-social` `{message, sku?, platforms?, link?}`\nAI adapts one announcement for Facebook, Instagram, TikTok and X. Code enforces each platform's **character and hashtag limits**, handles links ('link in bio' where links don't work), checks claims and prices and **schedules each post** at that platform's best time. Posts wait for approval.",
+        "height": 330,
+        "width": 1600,
+        "color": 4
+      },
+      "id": "16c54b7c-6893-4700-9967-4a04fce8c7fa",
+      "name": "Note 66",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        2990
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "storeops-social",
+        "options": {}
+      },
+      "id": "4d086b74-968c-4962-b3b1-0f32539e86a6",
+      "name": "Social post in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        340,
+        3140
+      ],
+      "webhookId": "10e9d9cf-3660-491a-bcda-97698ad6b95a"
+    },
+    {
+      "parameters": {
+        "url": "=http://localhost:5678/webhook/storeops-store?resource=products",
+        "options": {}
+      },
+      "id": "526067f2-9781-48cf-b934-5c38875c5fa3",
+      "name": "Social: get products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        3140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One message in, one draft per platform out. The AI only sees the message and the product facts.\nconst req = $('Social post in').item.json.body ?? {};\nconst products = $json.data ?? [];\nconst product = req.sku ? products.find((p) => p.sku === req.sku) ?? null : null;\nconst ALL = ['facebook', 'instagram', 'tiktok', 'x'];\nconst platforms = (Array.isArray(req.platforms) && req.platforms.length ? req.platforms : ALL).map((p) => String(p).toLowerCase()).filter((p) => ALL.includes(p));\nreturn {\n  json: {\n    request: { message: req.message ?? '', sku: req.sku ?? '', link: req.link ?? 'https://kapeandco.example/shop', platforms },\n    product,\n    prompt: `PLATFORMS: ${platforms.join(', ')}\\nANNOUNCEMENT: ${req.message ?? ''}\\n${product ? `PRODUCT FACTS (use only these):\\n- name: ${product.name}\\n- price: $${product.price}\\n- details: ${product.specs}` : 'No specific product.'}`,\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "fd3b4a46-f4a2-4b3a-bd96-5742c5652608",
+      "name": "Social: build prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        3140
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "systemMessage": "You write social media posts for Kapé & Co., a Filipino coffee-gear store. Adapt the ANNOUNCEMENT to each platform's style: Facebook friendly and informative, Instagram visual with emojis, TikTok short and playful, X punchy and under 230 characters. Use only the facts given; no superlatives or health claims. Put hashtags at the end of each post. Reply with JSON only, no other text. {\"posts\": {\"facebook\": \"text\", \"instagram\": \"text\", \"tiktok\": \"caption\", \"x\": \"text\"}}"
+        }
+      },
+      "id": "eb890263-cb43-4bb2-b6f9-d3adb4430fd0",
+      "name": "Social: AI adapt per platform",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        3140
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "9mySOrvOd3u4IEmZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\n// The AI adapts one message to each platform. Code enforces each platform's rules,\n// handles links, picks the posting time and checks claims and prices.\nconst ai = aiJson($json);\nconst { request: r, product: p } = $('Social: build prompt').item.json;\nconst RULES = {\n  facebook: { max: 500, tags: 3, link: 'inline' },\n  instagram: { max: 2200, tags: 8, link: 'bio' },\n  tiktok: { max: 2200, tags: 5, link: 'bio' },\n  x: { max: 280, tags: 2, link: 'inline' },\n};\n// Best posting times (Manila) for a PH coffee audience; code picks the next one.\nconst SLOT = { facebook: 19, instagram: 20, tiktok: 21, x: 12 };\nconst BANNED = ['best', 'cure', 'guaranteed', '#1', 'miracle', 'healthiest', 'cheapest'];\nconst posts = ai.posts && typeof ai.posts === 'object' ? ai.posts : {};\n\nfunction nextSlot(hour) {\n  const manila = new Date(Date.now() + 8 * 3600000);\n  const t = new Date(Date.UTC(manila.getUTCFullYear(), manila.getUTCMonth(), manila.getUTCDate(), hour - 8, 0));\n  if (t.getTime() <= Date.now() + 30 * 60000) t.setUTCDate(t.getUTCDate() + 1);\n  return new Date(t.getTime() + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ') + ' PHT';\n}\n\nconst queue = r.platforms.map((platform) => {\n  const rule = RULES[platform];\n  const issues = [];\n  let text = String(posts[platform] ?? '').trim();\n  if (!text) { issues.push('AI gave no post, used the plain announcement'); text = r.message; }\n  // Links: Instagram and TikTok captions can't link, so remove URLs and point to the bio.\n  if (rule.link === 'bio') {\n    if (/https?:\\/\\//.test(text)) { text = text.replace(/https?:\\/\\/\\S+/g, '').replace(/\\s{2,}/g, ' ').trim(); issues.push('link removed (not clickable here)'); }\n    if (!/link in (our )?bio/i.test(text)) text += '\\n\\nLink in bio.';\n  } else if (!text.includes(r.link)) {\n    text += ' ' + r.link;\n  }\n  // Hashtag limit per platform.\n  const tags = text.match(/#[\\p{L}\\p{N}_]+/gu) ?? [];\n  if (tags.length > rule.tags) {\n    tags.slice(rule.tags).forEach((t) => { text = text.replace(new RegExp(`\\\\s*${t}(?![\\\\p{L}\\\\p{N}_])`, 'u'), ''); });\n    issues.push(`hashtags cut from ${tags.length} to ${rule.tags}`);\n  }\n  // X counts every link as 23 characters.\n  const length = platform === 'x' ? text.replace(/https?:\\/\\/\\S+/g, 'x'.repeat(23)).length : text.length;\n  if (length > rule.max) issues.push(`${length} characters, over the ${rule.max} limit`);\n  const found = BANNED.filter((w) => new RegExp(`(^|\\\\W)${w.replace('#', '\\\\#')}(\\\\W|$)`, 'i').test(text));\n  if (found.length) issues.push(`banned claims: ${found.join(', ')}`);\n  const prices = [...text.matchAll(/(?:\\$|₱|PHP\\s?)(\\d+(?:\\.\\d+)?)/gi)].map((m) => Number(m[1]));\n  if (p && prices.some((n) => n !== p.price)) issues.push(`wrong price (real price $${p.price})`);\n  return { platform, text, length, max: rule.max, scheduled_for: nextSlot(SLOT[platform]), issues };\n});\n\nconst ok = Object.keys(ai).length > 0;\nconst blocking = queue.filter((q) => q.issues.some((i) => /over the|banned|wrong price/.test(i)));\nconst status = !ok ? 'needs_human' : blocking.length ? 'needs_fixes' : 'needs_approval';\nconst icon = { facebook: '📘', instagram: '📸', tiktok: '🎵', x: '✖️' };\nreturn {\n  json: {\n    message: r.message, sku: r.sku, queue, status, ai_parsed: ok,\n    channel: '#storeops',\n    log: { time: new Date().toISOString(), agent: 'social-posting', ref: r.sku || clip(r.message, 40), decision: `${queue.length} posts queued: ${queue.map((q) => q.platform).join(', ')}`, status, summary: queue.map((q) => `${q.platform}: ${q.issues.length ? q.issues.join(', ') : 'ok'}`).join('; '), ai_parsed: ok },\n    slack_text: `📣 *Social posts* · ${clip(r.message, 80)} · ${status === 'needs_approval' ? '✅ ready, approve to publish' : '⚠️ ' + status.replace('_', ' ')}\\n` +\n      queue.map((q) => `${icon[q.platform]} *${q.platform}* · ${q.length}/${q.max} chars · ${q.scheduled_for}${q.issues.length ? ' · ⚠️ ' + q.issues.join('; ') : ''}\\n>${q.text.replace(/\\n/g, '\\n>')}`).join('\\n'),\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "2568a7df-a705-4329-a7d4-147e8defd861",
+      "name": "Social: check + schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        3140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiMUwdukV1VbU5XbSO8BsmVZh2n26BxX0OG2L-qZ4d8",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Activity"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $('Social: check + schedule').item.json.log.time }}",
+            "agent": "={{ $('Social: check + schedule').item.json.log.agent }}",
+            "ref": "={{ $('Social: check + schedule').item.json.log.ref }}",
+            "decision": "={{ $('Social: check + schedule').item.json.log.decision }}",
+            "status": "={{ $('Social: check + schedule').item.json.log.status }}",
+            "summary": "={{ $('Social: check + schedule').item.json.log.summary }}",
+            "ai_parsed": "={{ $('Social: check + schedule').item.json.log.ai_parsed }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ref",
+              "displayName": "ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_parsed",
+              "displayName": "ai_parsed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1d6d7e5b-3c05-4e2c-8d70-d5b1ef2dfc8d",
+      "name": "Social: log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        3140
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aWx9anodtEVTHvFL",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Social: check + schedule').item.json.channel }}",
+          "mode": "name"
+        },
+        "text": "={{ $('Social: check + schedule').item.json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "81652225-f6f4-4195-b71c-0f23d232116f",
+      "name": "Social: Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1660,
+        3140
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "H61QTRY53g8Yr5TG",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "a16c71fe-336c-4e54-ae7a-0d7ec23fbdfa"
+    },
+    {
+      "parameters": {
+        "content": "## 9 · Dropshipping order agent\nPOST `/webhook/storeops-dropship` `{order_number}` (in production: Shopify *order paid* webhook)\nAI only splits the customer's typed address into fields; code **rejects any field that isn't in what the customer typed**. Code routes each item to its supplier, checks **supplier stock and margin**, writes the purchase orders and the customer message. Clean orders are auto-approved; problems go to #storeops-urgent.",
+        "height": 330,
+        "width": 1820,
+        "color": 3
+      },
+      "id": "c1a09d3c-c1b1-49bd-ba49-fbdac6b31b77",
+      "name": "Note 74",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        3370
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "storeops-dropship",
+        "options": {}
+      },
+      "id": "d1c19725-f999-4192-9fa7-a2550d5a25fc",
+      "name": "Dropship order in",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        340,
+        3520
+      ],
+      "webhookId": "7d4cb691-d578-42b1-b1ab-1a225ebf1d5c"
+    },
+    {
+      "parameters": {
+        "url": "=http://localhost:5678/webhook/storeops-store?resource=order&number={{ encodeURIComponent($json.body.order_number ?? '') }}",
+        "options": {}
+      },
+      "id": "703e22a3-240f-4405-926f-fa834ab4015c",
+      "name": "Dropship: get order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        3520
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://localhost:5678/webhook/storeops-store?resource=products",
+        "options": {}
+      },
+      "id": "36dadcb0-fb43-4d43-ab7a-811bcdf67d3d",
+      "name": "Dropship: get products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        3520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The order plus the catalog. The AI only turns the typed address into fields.\nconst req = $('Dropship order in').item.json.body ?? {};\nconst order = $('Dropship: get order').item.json.data ?? null;\nconst products = $json.data ?? [];\nreturn {\n  json: {\n    order_number: String(req.order_number ?? '').replace('#', ''),\n    order, products,\n    prompt: `ADDRESS TYPED BY CUSTOMER: ${order?.shipping_address ?? '(none)'}`,\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "4976b820-3361-4c37-855f-f98570d94aad",
+      "name": "Dropship: build context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        3520
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "systemMessage": "You split a Philippine shipping address typed by a customer into fields. Copy values exactly as the customer wrote them. If a field is not in the text, leave it as an empty string; never guess or fill in a postal code, province or phone number. Reply with JSON only, no other text. {\"name\": \"\", \"street\": \"\", \"barangay\": \"\", \"city\": \"\", \"province\": \"\", \"postal_code\": \"\", \"phone\": \"\"}"
+        }
+      },
+      "id": "a3dfa797-2910-42bf-ba16-0aa484d0e5c4",
+      "name": "Dropship: AI parse address",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        3520
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "9mySOrvOd3u4IEmZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read the JSON the AI returned. Never trust it blindly: on any problem, return {}.\nfunction aiJson(j) {\n  const c = j.content;\n  const parts = Array.isArray(c) ? c : (c?.parts ?? []);\n  const raw = parts.map((p) => p.text ?? \"\").join(\"\") || j.text || j.output || \"\";\n  try {\n    const s = String(raw).replace(/```json|```/g, \"\");\n    return JSON.parse(s.slice(s.indexOf(\"{\"), s.lastIndexOf(\"}\") + 1));\n  } catch (e) {\n    return {};\n  }\n}\nconst clip = (s, n) => (String(s ?? \"\").length > n ? String(s).slice(0, n - 1).trimEnd() + \"…\" : String(s ?? \"\"));\n\n// The AI only splits the typed address into fields. Code checks every field against\n// what the customer actually typed, routes each item to its supplier, checks supplier\n// stock and margin, and writes the purchase orders and the customer message.\nconst ai = aiJson($json);\nconst { order_number, order: o, products } = $('Dropship: build context').item.json;\nconst bySku = Object.fromEntries(products.map((p) => [p.sku, p]));\nconst raw = String(o?.shipping_address ?? '');\nconst rawLow = raw.toLowerCase();\nconst rawDigits = raw.replace(/\\D/g, '');\nconst issues = [];\n\n// 1. Address: keep a field only if it really appears in what the customer typed.\nconst addr = {};\nfor (const f of ['name', 'street', 'barangay', 'city', 'province', 'postal_code', 'phone']) addr[f] = String(ai[f] ?? '').trim();\nconst digits = (s) => s.replace(/\\D/g, '');\nif (addr.postal_code && !rawDigits.includes(digits(addr.postal_code))) { issues.push(`postal code ${addr.postal_code} isn't in the customer's address (AI guessed it)`); addr.postal_code = ''; }\nif (addr.phone && !rawDigits.includes(digits(addr.phone).slice(-10))) { issues.push(`phone ${addr.phone} isn't in the customer's address (AI guessed it)`); addr.phone = ''; }\nfor (const f of ['city', 'province']) {\n  const word = addr[f].toLowerCase().replace(/\\s+city$/, '').trim();\n  if (addr[f] && !rawLow.includes(word)) { issues.push(`${f} \"${addr[f]}\" isn't in the customer's address (AI guessed it)`); addr[f] = ''; }\n}\nconst ph = digits(addr.phone);\naddr.phone = /^(0|63)9\\d{9}$/.test(ph) ? '+63' + ph.slice(-10) : '';\nif (!/^\\d{4}$/.test(addr.postal_code)) addr.postal_code = '';\nconst missing = ['street', 'city', 'province', 'postal_code', 'phone'].filter((f) => !addr[f]);\nif (missing.length) issues.push(`address missing: ${missing.join(', ').replace('_', ' ')}`);\nconst addressOk = !missing.length && Object.keys(ai).length > 0;\n\n// 2. Route items: dropshipped items go to their supplier, the rest ship from our warehouse.\nconst MIN_MARGIN = 0.15;\nconst pos = {};\nconst warehouse = [];\nfor (const it of o?.items ?? []) {\n  const p = bySku[it.sku];\n  if (!p?.dropship) { warehouse.push(it); continue; }\n  const margin = it.price - p.supplier_cost - p.ship_cost;\n  const line = { sku: it.sku, name: it.name, qty: it.qty, unit_cost: p.supplier_cost, ship_cost: p.ship_cost, margin, margin_pct: Math.round((margin / it.price) * 100), in_stock: p.supplier_stock >= it.qty, supplier_stock: p.supplier_stock };\n  if (!line.in_stock) issues.push(`${it.name}: supplier has ${p.supplier_stock}, order needs ${it.qty}`);\n  if (margin <= 0) issues.push(`${it.name}: losing $${-margin} per unit (price $${it.price}, cost $${p.supplier_cost} + shipping $${p.ship_cost})`);\n  else if (margin / it.price < MIN_MARGIN) issues.push(`${it.name}: margin only ${line.margin_pct}%`);\n  (pos[p.supplier] ??= { supplier: p.supplier, supplier_email: p.supplier_email, ship_days: p.ship_days, lines: [] }).lines.push(line);\n}\nconst orders = Object.values(pos).map((po) => ({ ...po, total_cost: po.lines.reduce((s, l) => s + l.qty * (l.unit_cost + l.ship_cost), 0) }));\n\n// 3. Decision (rules, not AI).\nlet decision, status;\nconst outOfStock = orders.some((po) => po.lines.some((l) => !l.in_stock));\nconst losing = orders.some((po) => po.lines.some((l) => l.margin <= 0));\nif (!o) { decision = 'order not found'; status = 'needs_human'; }\nelse if (!orders.length) { decision = 'no dropship items: ship from warehouse'; status = 'auto_done'; }\nelse if (outOfStock) { decision = 'hold: supplier out of stock'; status = 'needs_human'; }\nelse if (!addressOk) { decision = 'hold: confirm address with customer'; status = 'needs_human'; }\nelse if (losing) { decision = 'send POs, but price is below cost'; status = 'needs_approval'; }\nelse { decision = `send ${orders.length} PO(s) to supplier`; status = 'auto_approved'; }\n\nconst first = o?.customer?.name?.split(' ')[0] ?? 'there';\nconst customer_message = status === 'auto_approved' || status === 'needs_approval'\n  ? `Hi ${first}, thanks for your order #${order_number}! ${orders.map((po) => `${po.lines.map((l) => l.name).join(', ')} ships from our fulfillment partner and arrives in ${po.ship_days} days`).join('; ')}${warehouse.length ? `; ${warehouse.map((w) => w.name).join(', ')} ships from our Manila warehouse` : ''}. We'll email tracking numbers as soon as they're available. Kapé & Co.`\n  : outOfStock\n    ? `Hi ${first}, thanks for your order #${order_number}. One item is temporarily out of stock with our supplier. We'll email you within 1 business day with a new date or a refund option. Kapé & Co.`\n    : `Hi ${first}, thanks for your order #${order_number}! To make sure it reaches you, could you reply with your full address, including barangay, city, province, postal code and mobile number? Kapé & Co.`;\n\nconst icon = { auto_approved: '✅', auto_done: '✅', needs_approval: '🟡', needs_human: '🚨' }[status];\nconst ok = Object.keys(ai).length > 0;\nconst addrText = ['street', 'barangay', 'city', 'province', 'postal_code'].map((f) => addr[f]).filter(Boolean).join(', ');\nreturn {\n  json: {\n    order_number, decision, status, address: addr, address_ok: addressOk, purchase_orders: orders, warehouse_items: warehouse, issues, customer_message, ai_parsed: ok,\n    channel: status === 'needs_human' ? '#storeops-urgent' : '#storeops',\n    log: { time: new Date().toISOString(), agent: 'dropship-orders', ref: '#' + order_number, decision, status, summary: clip(issues.length ? issues.join('; ') : `${orders.length} PO(s), address verified`, 200), ai_parsed: ok },\n    slack_text: `${icon} *Dropship order* · #${order_number} · ${o ? o.customer.name + ' · $' + o.total : 'not found'}\\n*Decision (rules):* ${decision} → *${status.replace('_', ' ')}*\\n` +\n      `*Address:* ${addressOk ? '✅' : '⚠️'} ${addrText || '(not usable)'}${addr.phone ? ' · ' + addr.phone : ''}\\n   _typed:_ \"${clip(raw, 140)}\"\\n` +\n      orders.map((po) => `*PO → ${po.supplier}* (${po.supplier_email}) · cost $${po.total_cost} · ships in ${po.ship_days} days\\n${po.lines.map((l) => `   ${l.in_stock ? '•' : '❌'} ${l.qty}× ${l.name} · margin ${l.margin < 0 ? \"-$\" + -l.margin : \"$\" + l.margin}/unit (${l.margin_pct}%)`).join('\\n')}`).join('\\n') +\n      (warehouse.length ? `\\n*From our warehouse:* ${warehouse.map((w) => `${w.qty}× ${w.name}`).join(', ')}` : '') +\n      (issues.length ? `\\n*Issues:*\\n${issues.map((i) => '⚠️ ' + i).join('\\n')}` : '') +\n      `\\n*Customer message:*\\n>${customer_message}`,\n  },\n};\n",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "e68ad7bc-72b9-4664-b203-212beb9f877c",
+      "name": "Dropship: route + check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        3520
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JiMUwdukV1VbU5XbSO8BsmVZh2n26BxX0OG2L-qZ4d8",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Activity"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $('Dropship: route + check').item.json.log.time }}",
+            "agent": "={{ $('Dropship: route + check').item.json.log.agent }}",
+            "ref": "={{ $('Dropship: route + check').item.json.log.ref }}",
+            "decision": "={{ $('Dropship: route + check').item.json.log.decision }}",
+            "status": "={{ $('Dropship: route + check').item.json.log.status }}",
+            "summary": "={{ $('Dropship: route + check').item.json.log.summary }}",
+            "ai_parsed": "={{ $('Dropship: route + check').item.json.log.ai_parsed }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ref",
+              "displayName": "ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_parsed",
+              "displayName": "ai_parsed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7e1257d9-40e2-4c29-9dd1-5e2fc4f8fd8d",
+      "name": "Dropship: log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1660,
+        3520
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aWx9anodtEVTHvFL",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Dropship: route + check').item.json.channel }}",
+          "mode": "name"
+        },
+        "text": "={{ $('Dropship: route + check').item.json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "77249786-acf6-4e18-abb5-317d5223b823",
+      "name": "Dropship: Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1880,
+        3520
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "H61QTRY53g8Yr5TG",
+          "name": "Slack account"
+        }
+      },
+      "webhookId": "1dfeef9c-249b-4532-9240-4a817fe4ef65"
     }
   ],
   "connections": {
@@ -1720,6 +2507,17 @@
       ]
     },
     "Support: get order": {
+      "main": [
+        [
+          {
+            "node": "Support: get products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support: get products": {
       "main": [
         [
           {
@@ -2142,6 +2940,215 @@
         [
           {
             "node": "Stock: Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content request in": {
+      "main": [
+        [
+          {
+            "node": "Content: get products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content: get products": {
+      "main": [
+        [
+          {
+            "node": "Content: build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content: build prompt": {
+      "main": [
+        [
+          {
+            "node": "Content: AI write script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content: AI write script": {
+      "main": [
+        [
+          {
+            "node": "Content: check script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content: check script": {
+      "main": [
+        [
+          {
+            "node": "Content: log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content: log": {
+      "main": [
+        [
+          {
+            "node": "Content: Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social post in": {
+      "main": [
+        [
+          {
+            "node": "Social: get products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social: get products": {
+      "main": [
+        [
+          {
+            "node": "Social: build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social: build prompt": {
+      "main": [
+        [
+          {
+            "node": "Social: AI adapt per platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social: AI adapt per platform": {
+      "main": [
+        [
+          {
+            "node": "Social: check + schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social: check + schedule": {
+      "main": [
+        [
+          {
+            "node": "Social: log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Social: log": {
+      "main": [
+        [
+          {
+            "node": "Social: Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropship order in": {
+      "main": [
+        [
+          {
+            "node": "Dropship: get order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropship: get order": {
+      "main": [
+        [
+          {
+            "node": "Dropship: get products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropship: get products": {
+      "main": [
+        [
+          {
+            "node": "Dropship: build context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropship: build context": {
+      "main": [
+        [
+          {
+            "node": "Dropship: AI parse address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropship: AI parse address": {
+      "main": [
+        [
+          {
+            "node": "Dropship: route + check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropship: route + check": {
+      "main": [
+        [
+          {
+            "node": "Dropship: log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropship: log": {
+      "main": [
+        [
+          {
+            "node": "Dropship: Slack",
             "type": "main",
             "index": 0
           }

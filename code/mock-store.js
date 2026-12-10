@@ -28,7 +28,26 @@ const products = [
   { sku: 'KC-FP-06', name: 'French Press 600ml', price: 32, stock: 55, supplier: 'Cebu Glassworks', supplier_email: 'hello@cebuglass.example', lead_time_days: 18 },
   { sku: 'KC-SC-07', name: 'Digital Coffee Scale', price: 26, stock: 9, supplier: 'Metro Steelworks', supplier_email: 'sales@metrosteel.example', lead_time_days: 21 },
   { sku: 'KC-FL-08', name: 'Paper Filters (100 pack)', price: 6, stock: 300, supplier: 'Laguna Ceramics', supplier_email: 'orders@laguna-ceramics.example', lead_time_days: 14 },
+  // Dropshipped items: never stocked by the store. The supplier ships straight to the customer.
+  { sku: 'KC-DS-10', name: 'Portable Espresso Maker', price: 59, dropship: true, supplier: 'BrewDirect Fulfillment', supplier_email: 'orders@brewdirect.example', supplier_cost: 31, ship_cost: 6, supplier_stock: 140, ship_days: '5-8' },
+  { sku: 'KC-DS-11', name: 'Double-Wall Glass Mug Set (2)', price: 24, dropship: true, supplier: 'BrewDirect Fulfillment', supplier_email: 'orders@brewdirect.example', supplier_cost: 13, ship_cost: 5, supplier_stock: 0, ship_days: '5-8' },
+  { sku: 'KC-DS-12', name: 'Electric Milk Frother', price: 15, dropship: true, supplier: 'Shenzhen HomeBrew Supply', supplier_email: 'sales@homebrew-supply.example', supplier_cost: 9, ship_cost: 7, supplier_stock: 600, ship_days: '10-15' },
 ];
+// Product facts the support and content agents may quote. Nothing outside these may be claimed.
+const SPECS = {
+  'KC-PO-01': 'Ceramic cone dripper, 1-4 cups, uses size 02 paper filters (KC-FL-08). Dishwasher safe.',
+  'KC-KT-02': 'Stainless steel, 1 litre, gooseneck spout for a slow, even pour. Stovetop and induction compatible. Not electric.',
+  'KC-GR-03': 'Hand grinder with stainless steel conical burrs and 18 click settings. Good for pour-over, French press, AeroPress and moka pot. Not fine or consistent enough for espresso machines. Holds about 30 g of beans.',
+  'KC-BN-04': 'Single-origin Arabica from Benguet. Medium roast, roasted every week, notes of citrus and brown sugar. Whole bean, 500 g.',
+  'KC-BN-05': 'Liberica (Barako) from Batangas. Dark roast, bold and smoky. Whole bean, 500 g.',
+  'KC-FP-06': 'Borosilicate glass carafe with stainless frame, 600 ml (about 3 cups). Spare glass available.',
+  'KC-SC-07': 'Measures 0.1 g to 3 kg with a built-in brew timer. Runs on 2 AAA batteries (included).',
+  'KC-FL-08': 'White paper filters, size 02, pack of 100. Fit the KC-PO-01 dripper.',
+  'KC-DS-10': 'Hand-pumped portable espresso maker, up to 18 bar, uses ground coffee, 80 ml water tank. No batteries or power needed. Ships from our fulfillment partner in 5-8 days.',
+  'KC-DS-11': 'Two 350 ml double-wall borosilicate glass mugs. Keep drinks hot while the outside stays cool. Ships from our fulfillment partner in 5-8 days.',
+  'KC-DS-12': 'Handheld battery milk frother (2 AA, not included). Froths milk in about 20 seconds. Ships from our fulfillment partner in 10-15 days.',
+};
+products.forEach((p) => { p.specs = SPECS[p.sku]; });
 const bySku = Object.fromEntries(products.map((p) => [p.sku, p]));
 const line = (sku, qty = 1) => ({ sku, name: bySku[sku].name, qty, price: bySku[sku].price });
 const total = (items) => items.reduce((s, i) => s + i.qty * i.price, 0);
@@ -82,6 +101,16 @@ const demo = [
     messages: [[11, 'customer', 'Got the kettle yesterday, looks great! Quick question: is the scale battery included?'], [11, 'store', 'Hi Mark, yes, 2 AAA batteries are in the box. Enjoy!']] },
   { number: '1005', customer: { name: 'Lisa Tan', email: 'lisa.tan@example.com' }, age: 8, deliveredAgo: 5,
     items: [line('KC-FP-06')], signature: null, messages: [] },
+  // New paid orders for the dropshipping agent. Addresses are typed by the customer, so they're messy.
+  { number: '1006', customer: { name: 'Carlo Villanueva', email: 'carlo.villanueva@example.com' }, age: 0.05, deliveredAgo: null, status: 'paid',
+    items: [line('KC-DS-10'), line('KC-BN-04')], signature: null, messages: [], events: [],
+    address: 'Carlo Villanueva, 12 Mabini St., Brgy. San Antonio, Pasig City, Metro Manila 1600 / 0917 555 0142' },
+  { number: '1007', customer: { name: 'Bea Mendoza', email: 'bea.mendoza@example.com' }, age: 0.1, deliveredAgo: null, status: 'paid',
+    items: [line('KC-DS-11', 2)], signature: null, messages: [], events: [],
+    address: 'Bea Mendoza - Unit 5B Tower 2, Avida Towers, Lahug, Cebu City, Cebu, 6000, +63 918 222 7788' },
+  { number: '1008', customer: { name: 'Rico Domingo', email: 'rico.domingo@example.com' }, age: 0.2, deliveredAgo: null, status: 'paid',
+    items: [line('KC-DS-12')], signature: null, messages: [], events: [],
+    address: 'rico domingo near the sari-sari store, purok 3 bacolod' },
 ].map((o) => {
   const created = o.age * DAY;
   const events = o.events
@@ -93,11 +122,12 @@ const demo = [
     created_at: ago(created),
     items: o.items,
     total: total(o.items),
-    status: o.deliveredAgo === null ? 'in_transit' : 'delivered',
+    status: o.status ?? (o.deliveredAgo === null ? 'in_transit' : 'delivered'),
     delivered_at: o.deliveredAgo === null ? null : ago(o.deliveredAgo * DAY),
     tracking: { carrier: 'LBC Express', number: 'LBC77' + o.number, events },
     signature: o.signature,
     messages: o.messages.map(([d, from, text]) => ({ at: ago(d * DAY), from, text })),
+    shipping_address: o.address ?? `${o.customer.name}, Metro Manila`,
   };
 });
 const allOrders = [...demo, ...orders];
@@ -122,7 +152,8 @@ else if (resource === 'order') {
   const days = Number(q.days) || 30;
   data = ads.filter((a) => a.days_ago <= days);
 } else if (resource === 'inventory') {
-  data = products.map((p) => {
+  // Dropshipped items are held by the supplier, so they never need a reorder.
+  data = products.filter((p) => !p.dropship).map((p) => {
     const sold = orders
       .filter((o) => now - Date.parse(o.created_at) <= 14 * DAY)
       .reduce((s, o) => s + o.items.filter((i) => i.sku === p.sku).reduce((a, i) => a + i.qty, 0), 0);
